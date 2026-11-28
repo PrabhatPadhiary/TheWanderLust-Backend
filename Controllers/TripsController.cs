@@ -730,7 +730,8 @@ namespace TheWanderLustWebAPI.Controllers
             var role = await GetMemberRole(id, userId.Value);
             if (role == null)
                 return NotFound("Trip not found.");
-            if (role != "owner")
+            // Owners and editors; viewers can only look.
+            if (role != "owner" && role != "member")
                 return Forbid();
 
             var trip = await _dbContext.Trips.FirstOrDefaultAsync(t => t.Id == id);

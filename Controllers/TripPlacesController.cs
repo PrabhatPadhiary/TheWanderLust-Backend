@@ -107,6 +107,44 @@ namespace TheWanderLustWebAPI.Controllers
             return Ok(new { place.Id, place.PlaceId, place.PlaceName, place.Category });
         }
 
+        public class SetTripPlaceCategoryDto
+        {
+            public string? Category { get; set; }
+        }
+
+        /// <summary>
+        /// Move a saved place to another list (stay | food | activity), e.g. a
+        /// friend's flat that was guessed as an activity. Owners and editors.
+        /// </summary>
+        [HttpPatch("/api/trip-places/{id}/category")]
+        public async Task<IActionResult> SetCategory(Guid id, [FromBody] SetTripPlaceCategoryDto dto)
+        {
+            var category = dto?.Category?.Trim().ToLowerInvariant();
+            if (category is not ("stay" or "food" or "activity"))
+                return BadRequest("Category must be stay, food or activity.");
+
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var place = await _dbContext.TripPlaces
+                .Include(p => p.TripDestination)
+                .FirstOrDefaultAsync(p => p.Id == id);
+            if (place == null)
+                return NotFound("Place not found.");
+
+            var role = await GetMemberRole(place.TripDestination.TripId, userId.Value);
+            if (role == null)
+                return NotFound("Place not found.");
+            if (role != "owner" && role != "member")
+                return Forbid();
+
+            place.Category = category;
+            await _dbContext.SaveChangesAsync();
+
+            return Ok(new { place.Id, place.PlaceId, place.PlaceName, place.Category });
+        }
+
         [HttpDelete("/api/trip-places/{id}")]
         public async Task<IActionResult> Remove(Guid id)
         {
@@ -137,6 +175,19 @@ namespace TheWanderLustWebAPI.Controllers
             _dbContext.ItineraryItems.RemoveRange(itineraryItems);
 
             _dbContext.TripPlaces.Remove(place);
+
+            // Added and removed again before the "added N places" push went
+            // out (a tick and untick while browsing): drop its queued
+            // notification, so nobody hears about a place that isn't there.
+            var queued = await _dbContext.PendingNotifications
+                .Where(n => n.TripId == tripId
+                    && n.Kind == NotificationKinds.Places
+                    && n.ItemName == place.PlaceName)
+                .OrderByDescending(n => n.CreatedAt)
+                .FirstOrDefaultAsync();
+            if (queued != null)
+                _dbContext.PendingNotifications.Remove(queued);
+
             await _dbContext.SaveChangesAsync();
 
             return Ok(new { message = "Place removed from trip.", removedItineraryItems = itineraryItems.Count });

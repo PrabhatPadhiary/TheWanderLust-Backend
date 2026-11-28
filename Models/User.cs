@@ -17,8 +17,21 @@ namespace TheWanderLustWebAPI.Models
         public string? PhotoSource { get; set; }
         /// <summary>The Google photo address last copied, to notice when it changes.</summary>
         public string? GooglePhotoSourceUrl { get; set; }
+        /// <summary>
+        /// Cover photo behind the profile header (Cloudinary URL, in the
+        /// "covers/{id}" folder), or null: the app then shows its drawn scene.
+        /// </summary>
+        public string? CoverPhotoUrl { get; set; }
         /// <summary>A line or two about you, shown on your public profile (max 160).</summary>
         public string? Bio { get; set; }
+        /// <summary>
+        /// One-time things already shown to this person, kept with the account
+        /// (not the phone) so a reinstall or a new phone doesn't repeat them:
+        /// the app's tips they've seen (comma-separated tip ids) and the
+        /// highest traveller rank they've been congratulated on.
+        /// </summary>
+        public string? SeenTips { get; set; }
+        public int? CelebratedRank { get; set; }
         public string Role { get; set; } = "User";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsActive { get; set; } = true;

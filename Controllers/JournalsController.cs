@@ -184,6 +184,7 @@ namespace TheWanderLustWebAPI.Controllers
                     u.Id,
                     u.Name,
                     u.PhotoUrl,
+                    u.CoverPhotoUrl,
                     u.Bio,
                     JoinedAt = u.CreatedAt,
                     IsBlocked = signedIn && _dbContext.UserBlocks.Any(b => b.BlockerId == uid && b.BlockedId == u.Id),
@@ -281,7 +282,7 @@ namespace TheWanderLustWebAPI.Controllers
 
             return Ok(new
             {
-                Author = new { author.Id, author.Name, author.PhotoUrl, author.Bio, author.JoinedAt },
+                Author = new { author.Id, author.Name, author.PhotoUrl, author.CoverPhotoUrl, author.Bio, author.JoinedAt },
                 author.IsBlocked,
                 author.StoryCount,
                 author.PhotosCount,

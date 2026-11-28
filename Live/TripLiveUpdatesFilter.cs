@@ -201,6 +201,8 @@ namespace TheWanderLustWebAPI.Live
                 ("Invitations", "Join") => ("travellers", "joined"),
                 ("Trips", "Delete") => ("trip", "deleted"),
                 ("Trips", "SetBudget") => ("budget", "updated"),
+                ("TripExpenses", "Settle") => ("budget", "settled"),
+                ("TripExpenses", "DeleteSettlement") => ("budget", "updated"),
                 ("TripPolls", "Vote") => ("polls", "voted"),
                 ("TripPolls", "Unvote") => ("polls", "unvoted"),
                 ("TripPolls", "Close") => ("polls", "closed"),

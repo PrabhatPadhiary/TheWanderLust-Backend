@@ -735,6 +735,15 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("PaidByName")
                         .HasColumnType("text");
 
+                    b.Property<string>("SplitMode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SplitValues")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SplitWith")
+                        .HasColumnType("text");
+
                     b.Property<string>("Title")
                         .HasColumnType("text");
 
@@ -939,6 +948,40 @@ namespace TheWanderLustWebAPI.Migrations
                     b.ToTable("TripPollVotes");
                 });
 
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.TripSettlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FromUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ToUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TripId");
+
+                    b.ToTable("TripSettlements");
+                });
+
             modelBuilder.Entity("TheWanderLustWebAPI.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -946,6 +989,12 @@ namespace TheWanderLustWebAPI.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Bio")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("CelebratedRank")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CoverPhotoUrl")
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
@@ -973,6 +1022,9 @@ namespace TheWanderLustWebAPI.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("Role")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeenTips")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
@@ -1512,6 +1564,17 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Navigation("Poll");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.TripSettlement", b =>
+                {
+                    b.HasOne("TheWanderLustWebAPI.Models.Trip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("TheWanderLustWebAPI.Models.UserBlock", b =>

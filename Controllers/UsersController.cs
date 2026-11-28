@@ -188,9 +188,12 @@ namespace TheWanderLustWebAPI.Controllers
                 user.Name,
                 user.Email,
                 user.PhotoUrl,
+                user.CoverPhotoUrl,
                 user.Bio,
                 user.CreatedAt,
                 IsModerator = ModerationService.IsModerator(user),
+                // The highest rank already celebrated (so it's shown once ever).
+                user.CelebratedRank,
                 Stats = new
                 {
                     Trips = statuses.Count,
@@ -232,6 +235,53 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         public const int MaxBioLength = 160;
+
+        // ── Shown once per person (tips, rank celebrations) ──────────────────
+        private const int MaxSeenTipsLength = 2000;
+
+        private static HashSet<string> SeenTipSet(string? stored) =>
+            new((stored ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        /// <summary>What's already been shown to you: tips and the highest rank celebrated.</summary>
+        [HttpGet("me/seen")]
+        public async Task<IActionResult> GetSeen()
+        {
+            var user = await GetCurrentUser();
+            if (user == null)
+                return Unauthorized();
+            return Ok(new { Tips = SeenTipSet(user.SeenTips).ToArray(), user.CelebratedRank });
+        }
+
+        /// <summary>
+        /// Record things shown: tips are only ever added and the rank only goes
+        /// up, so two phones can't undo each other.
+        /// </summary>
+        [HttpPost("me/seen")]
+        public async Task<IActionResult> MarkSeen([FromBody] MarkSeenDto dto)
+        {
+            var user = await GetCurrentUser();
+            if (user == null)
+                return Unauthorized();
+
+            var tips = SeenTipSet(user.SeenTips);
+            foreach (var tip in dto?.Tips ?? Array.Empty<string>())
+            {
+                var id = (tip ?? "").Trim();
+                // Tip ids are short names like "trip_invite".
+                if (id.Length is > 0 and <= 60 && !id.Contains(','))
+                    tips.Add(id);
+            }
+            var joined = string.Join(",", tips.OrderBy(t => t));
+            if (joined.Length <= MaxSeenTipsLength)
+                user.SeenTips = joined.Length == 0 ? null : joined;
+
+            if (dto?.CelebratedRank is int level && level >= 0 && level <= 100
+                && (user.CelebratedRank == null || level > user.CelebratedRank))
+                user.CelebratedRank = level;
+
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { Tips = SeenTipSet(user.SeenTips).ToArray(), user.CelebratedRank });
+        }
 
         /// <summary>
         /// Set your bio (shown on your public profile). Empty clears it.
@@ -371,6 +421,79 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         /// <summary>
+        /// Set the cover photo behind your profile header (one image, multipart
+        /// field "file"). Replaces the previous one. Kept in "covers/{id}", not
+        /// "users/{id}", since a new profile photo clears that whole folder.
+        /// </summary>
+        [EnableRateLimiting(RateLimits.Uploads)]
+        [HttpPost("me/cover")]
+        [RequestSizeLimit(MaxPhotoBytes + 1024 * 1024)]
+        public async Task<IActionResult> UploadCover([FromForm] IFormFile file)
+        {
+            var user = await GetCurrentUser();
+            if (user == null)
+                return Unauthorized();
+
+            if (file == null || file.Length == 0)
+                return BadRequest("Choose a photo to upload.");
+            if (file.Length > MaxPhotoBytes)
+                return BadRequest("That photo is too large (10 MB max).");
+            if (!string.IsNullOrEmpty(file.ContentType)
+                && file.ContentType != "application/octet-stream"
+                && !PhotoTypes.Contains(file.ContentType.ToLowerInvariant()))
+                return BadRequest("Cover photos must be JPEG, PNG, WebP or HEIC images.");
+
+            var folder = $"covers/{user.Id}";
+            try
+            {
+                await _cloudinaryService.DeleteFolderAsync(folder);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not clear old cover photo for user {UserId}.", user.Id);
+            }
+
+            string url;
+            try
+            {
+                url = await _cloudinaryService.UploadImageAsync(file, folder);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Cover photo upload failed for user {UserId}.", user.Id);
+                return StatusCode(502, "Couldn't upload the photo. Please try again.");
+            }
+
+            user.CoverPhotoUrl = url;
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { user.CoverPhotoUrl });
+        }
+
+        /// <summary>Remove the cover photo (back to the drawn scene).</summary>
+        [HttpDelete("me/cover")]
+        public async Task<IActionResult> DeleteCover()
+        {
+            var user = await GetCurrentUser();
+            if (user == null)
+                return Unauthorized();
+
+            if (user.CoverPhotoUrl != null)
+            {
+                user.CoverPhotoUrl = null;
+                await _dbContext.SaveChangesAsync();
+                try
+                {
+                    await _cloudinaryService.DeleteFolderAsync($"covers/{user.Id}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not delete cover photo for user {UserId}.", user.Id);
+                }
+            }
+            return Ok(new { CoverPhotoUrl = (string?)null });
+        }
+
+        /// <summary>
         /// Permanently delete the signed-in user's account and data (required
         /// by the App Store and Google Play for apps with sign-up).
         ///
@@ -502,6 +625,15 @@ namespace TheWanderLustWebAPI.Controllers
                 _logger.LogWarning(ex, "Could not delete Cloudinary profile photo for user {UserId}.", userId);
             }
 
+            try
+            {
+                await _cloudinaryService.DeleteFolderAsync($"covers/{userId}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not delete Cloudinary cover photo for user {UserId}.", userId);
+            }
+
             foreach (var journalId in journalIds)
             {
                 try
@@ -551,5 +683,13 @@ namespace TheWanderLustWebAPI.Controllers
     public class UpdateBioDto
     {
         public string? Bio { get; set; }
+    }
+
+    public class MarkSeenDto
+    {
+        /// <summary>Tip ids just shown (added to what's already seen).</summary>
+        public string[]? Tips { get; set; }
+        /// <summary>A rank just celebrated (kept only if higher).</summary>
+        public int? CelebratedRank { get; set; }
     }
 }

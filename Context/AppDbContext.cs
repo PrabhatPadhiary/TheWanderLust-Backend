@@ -16,6 +16,7 @@ namespace TheWanderLustWebAPI.Context
         public DbSet<TripPlace> TripPlaces { get; set; }
         public DbSet<TripMember> TripMembers { get; set; }
         public DbSet<TripExpense> TripExpenses { get; set; }
+        public DbSet<TripSettlement> TripSettlements { get; set; }
         public DbSet<Invitation> Invitations { get; set; }
         public DbSet<TripChecklistItem> TripChecklistItems { get; set; }
         public DbSet<Journal> Journals { get; set; }
@@ -103,6 +104,17 @@ namespace TheWanderLustWebAPI.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Amount).HasColumnType("decimal(18,2)");
                 entity.Property(e => e.Category).HasConversion<string>();
+                entity.HasOne(e => e.Trip)
+                    .WithMany()
+                    .HasForeignKey(e => e.TripId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TripSettlement>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Amount).HasColumnType("decimal(18,2)");
+                entity.HasIndex(e => e.TripId);
                 entity.HasOne(e => e.Trip)
                     .WithMany()
                     .HasForeignKey(e => e.TripId)

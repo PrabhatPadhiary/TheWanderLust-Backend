@@ -20,6 +20,15 @@ namespace TheWanderLustWebAPI.Models
         public string PaidByMemberId { get; set; }
         public string PaidByName { get; set; }
         public string? Notes { get; set; }
+        // Who shares this expense (equally): comma-separated user ids.
+        // Null on expenses from before splitting existed: everyone on the trip.
+        public string? SplitWith { get; set; }
+        // How it's split: null/"equal" (equally between SplitWith), "amount"
+        // (each person's own amount) or "percent". For the last two,
+        // SplitValues holds JSON [{ userId, value }]: the amounts or percents
+        // as entered.
+        public string? SplitMode { get; set; }
+        public string? SplitValues { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

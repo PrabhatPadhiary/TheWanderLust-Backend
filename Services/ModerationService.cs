@@ -78,16 +78,29 @@ namespace TheWanderLustWebAPI.Services
             return true;
         }
 
-        /// <summary>A reported profile: clear their bio and close its reports.</summary>
+        /// <summary>A reported profile: clear their bio and cover photo, and close its reports.</summary>
         public async Task<bool> ClearBioAsync(Guid userId)
         {
             var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);
             if (user == null) return false;
             user.Bio = null;
+            var hadCover = user.CoverPhotoUrl != null;
+            user.CoverPhotoUrl = null;
             await _dbContext.UserReports
                 .Where(r => r.ReportedUserId == userId && r.Status == "open")
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "resolved"));
             await _dbContext.SaveChangesAsync();
+            if (hadCover)
+            {
+                try
+                {
+                    await _cloudinary.DeleteFolderAsync($"covers/{userId}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not delete cover photo for moderated user {UserId}.", userId);
+                }
+            }
             return true;
         }
 

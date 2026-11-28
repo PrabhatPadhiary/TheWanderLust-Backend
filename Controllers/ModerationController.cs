@@ -111,7 +111,7 @@ namespace TheWanderLustWebAPI.Controllers
             {
                 "story" => await _moderation.RemoveStoryAsync(targetId),
                 "comment" => await _moderation.RemoveCommentAsync(targetId),
-                // A profile: its bio goes (the photo and name stay; suspend for worse).
+                // A profile: its bio and cover photo go (the photo and name stay; suspend for worse).
                 "profile" => await _moderation.ClearBioAsync(targetId),
                 _ => (bool?)null,
             };
