@@ -80,10 +80,50 @@ namespace TheWanderLustWebAPI.Controllers
             if (member == null)
                 return NotFound("Member not found.");
 
+            // Their part of past "split with everyone" costs stays theirs.
+            await TripExpensesController.PinEveryoneSplits(_dbContext, tripId);
             _dbContext.TripMembers.Remove(member);
             await _dbContext.SaveChangesAsync();
 
             return Ok(new { message = "Member removed from trip." });
+        }
+
+        /// <summary>
+        /// Leave a trip you joined (editors and viewers). The owner can't leave,
+        /// only delete the trip. Not while you still owe or are owed money on
+        /// it: settle up first, so nobody's balance is left hanging. Expenses you
+        /// paid or shared stay on the trip under your name.
+        /// </summary>
+        [HttpPost("leave")]
+        public async Task<IActionResult> Leave(Guid tripId)
+        {
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var member = await _dbContext.TripMembers
+                .FirstOrDefaultAsync(m => m.TripId == tripId && m.UserId == userId.Value);
+            if (member == null)
+                return NotFound("Trip not found.");
+            if (member.Role == "owner")
+                return BadRequest("The trip's owner can't leave it. You can delete the trip instead.");
+
+            var net = await TripExpensesController.NetFor(_dbContext, tripId, userId.Value);
+            if (Math.Abs(net) >= 0.01m)
+                return Conflict(new
+                {
+                    code = "unsettled",
+                    net,
+                    message = net > 0
+                        ? "You're still owed money on this trip. Settle up before you leave."
+                        : "You still owe money on this trip. Settle up before you leave.",
+                });
+
+            await TripExpensesController.PinEveryoneSplits(_dbContext, tripId);
+            _dbContext.TripMembers.Remove(member);
+            await _dbContext.SaveChangesAsync();
+
+            return Ok(new { message = "You left the trip." });
         }
 
         private async Task<Guid?> GetCurrentUserId()

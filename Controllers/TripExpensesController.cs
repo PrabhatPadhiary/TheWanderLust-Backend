@@ -608,6 +608,35 @@ namespace TheWanderLustWebAPI.Controllers
 
         private static string JoinIds(IEnumerable<Guid> ids) => string.Join(",", ids);
 
+        /// <summary>
+        /// What someone is owed (positive) or owes (negative) on a trip, after
+        /// repayments. Used before they leave: leaving isn't allowed until it's zero.
+        /// </summary>
+        public static async Task<decimal> NetFor(AppDbContext dbContext, Guid tripId, Guid userId)
+        {
+            var balances = await new TripExpensesController(dbContext).BuildBalances(tripId);
+            return balances.People.FirstOrDefault(p => p.UserId == userId)?.Net ?? 0m;
+        }
+
+        /// <summary>
+        /// Before someone leaves or is removed: expenses split "with everyone"
+        /// (no list saved) are pinned to the people on the trip right now.
+        /// Otherwise "everyone" would shrink once they're gone and their part of
+        /// past costs would move onto the others. Doesn't save; the caller does.
+        /// </summary>
+        public static async Task PinEveryoneSplits(AppDbContext dbContext, Guid tripId)
+        {
+            var everyone = await dbContext.TripMembers
+                .Where(m => m.TripId == tripId)
+                .Select(m => m.UserId)
+                .ToListAsync();
+            var open = await dbContext.TripExpenses
+                .Where(e => e.TripId == tripId && (e.SplitWith == null || e.SplitWith == ""))
+                .ToListAsync();
+            foreach (var expense in open)
+                expense.SplitWith = JoinIds(everyone);
+        }
+
         private async Task<HashSet<Guid>> CurrentMemberIds(Guid tripId) =>
             (await _dbContext.TripMembers
                 .Where(m => m.TripId == tripId)

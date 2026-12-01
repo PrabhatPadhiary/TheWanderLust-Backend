@@ -199,6 +199,7 @@ namespace TheWanderLustWebAPI.Live
             return (controller, action) switch
             {
                 ("Invitations", "Join") => ("travellers", "joined"),
+                ("TripMembers", "Leave") => ("travellers", "left"),
                 ("Trips", "Delete") => ("trip", "deleted"),
                 ("Trips", "SetBudget") => ("budget", "updated"),
                 ("TripExpenses", "Settle") => ("budget", "settled"),

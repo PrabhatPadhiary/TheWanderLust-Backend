@@ -6,6 +6,8 @@ namespace TheWanderLustWebAPI.Models.Dtos
         public string Title { get; set; }
         public string Body { get; set; }
         public string Destination { get; set; }
+        /// <summary>All destinations in order (first = main). Optional.</summary>
+        public List<string>? Destinations { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public int? TravelersCount { get; set; }
@@ -24,6 +26,8 @@ namespace TheWanderLustWebAPI.Models.Dtos
         public string? Title { get; set; }
         public string? Body { get; set; }
         public string? Destination { get; set; }
+        /// <summary>All destinations in order (first = main). Null leaves them as they are.</summary>
+        public List<string>? Destinations { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public int? TravelersCount { get; set; }

@@ -18,6 +18,11 @@ namespace TheWanderLustWebAPI.Models
         public string? Currency { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; }
+        /// <summary>
+        /// When the "How was your trip? Share your story" notification went
+        /// out (the day after it ended); null until then. See StoryPromptWorker.
+        /// </summary>
+        public DateTime? StoryPromptSentAt { get; set; }
 
         public string Status
         {

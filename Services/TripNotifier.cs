@@ -36,6 +36,7 @@ namespace TheWanderLustWebAPI.Services
             var kind = (controller, action) switch
             {
                 ("Invitations", "Join") => NotificationKinds.Joined,
+                ("TripMembers", "Leave") => NotificationKinds.Left,
                 ("TripPlaces", "Add") => NotificationKinds.Places,
                 ("TripExpenses", "Create") => NotificationKinds.Expenses,
                 // Not DeleteOutsideRange: that runs by itself when the trip's dates change.

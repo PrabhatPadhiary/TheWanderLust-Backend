@@ -64,6 +64,15 @@ namespace TheWanderLustWebAPI.Services
 
         private bool Enabled => !string.IsNullOrWhiteSpace(_settings.ApiKey);
 
+        /// <summary>
+        /// Server start: load Viator's destinations list (~1 MB, slow) now, so
+        /// the first person to open Home after a restart doesn't wait for it.
+        /// </summary>
+        public async Task WarmUpAsync()
+        {
+            if (Enabled) await GetDestinationsAsync();
+        }
+
         // Viator's "Food & Drink" tag: food tours, cooking classes, tastings, dinner cruises.
         private const int FoodAndDrinkTag = 21911;
 

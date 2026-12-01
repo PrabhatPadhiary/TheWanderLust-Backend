@@ -8,6 +8,12 @@ namespace TheWanderLustWebAPI.Models
         public string Title { get; set; }
         public string Body { get; set; }
         public string Destination { get; set; }
+        /// <summary>
+        /// Every destination the story covers, in order, when there's more
+        /// than one (e.g. Jaipur, Udaipur, Jodhpur). The first is always
+        /// <see cref="Destination"/>; null for a single-destination story.
+        /// </summary>
+        public List<string>? Destinations { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public int? TravelersCount { get; set; }

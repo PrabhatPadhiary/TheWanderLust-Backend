@@ -56,6 +56,8 @@ builder.Services.AddSingleton<PlacePhotoService>();
 // Viator tours and tickets (affiliate): see ViatorService.
 builder.Services.Configure<ViatorSettings>(builder.Configuration.GetSection("Viator"));
 builder.Services.AddHttpClient<ViatorService>();
+// Loads its destinations list at start, so the first Home after a restart is quick.
+builder.Services.AddHostedService<ViatorWarmUp>();
 
 builder.Services.Configure<CloudinarySettings>(
     builder.Configuration.GetSection("Cloudinary"));
@@ -70,6 +72,11 @@ builder.Services.AddScoped<StoryNotifier>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<NotificationSender>();
 builder.Services.AddHostedService<NotificationDigestWorker>();
+// Checklist reminders ("Due tomorrow: ..."), sent the evening before.
+builder.Services.AddSingleton<ChecklistReminderSignal>();
+builder.Services.AddHostedService<ChecklistReminderWorker>();
+// "How was your trip? Share your story", the day after a trip ends.
+builder.Services.AddHostedService<StoryPromptWorker>();
 
 builder.Services.AddControllers(options =>
 {

@@ -82,7 +82,10 @@ namespace TheWanderLustWebAPI.Controllers
                 return Unauthorized();
 
             var invitation = await _dbContext.Invitations
-                .Include(i => i.Trip)
+                .Include(i => i.Trip).ThenInclude(t => t.User)
+                .Include(i => i.Trip).ThenInclude(t => t.Destinations)
+                .Include(i => i.Trip).ThenInclude(t => t.Members).ThenInclude(m => m.User)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(i => i.Id == inviteId);
 
             if (invitation == null)
@@ -92,18 +95,43 @@ namespace TheWanderLustWebAPI.Controllers
             if (problem != null)
                 return BadRequest(problem);
 
+            var trip = invitation.Trip;
+            var stops = trip.Destinations.OrderBy(d => d.Order).ThenBy(d => d.CreatedAt).ToList();
+            static string? FirstName(string? name) =>
+                (name ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+            // A few of the people already going (owner first), for the avatar row.
+            var going = trip.Members
+                .Where(m => m.User != null)
+                .OrderBy(m => m.Role == "owner" ? 0 : 1).ThenBy(m => m.JoinedAt)
+                .Take(5)
+                .Select(m => new { Name = FirstName(m.User.Name), m.User.PhotoUrl })
+                .ToList();
+            var destinationIds = stops.Select(d => d.Id).ToList();
+            var spotCount = await _dbContext.TripPlaces.CountAsync(p => destinationIds.Contains(p.TripDestinationId));
+
             return Ok(new
             {
                 invitation.Id,
                 invitation.Role,
                 invitation.ExpiresAt,
+                // Already on it: the app offers "Open trip" instead of joining.
+                AlreadyMember = trip.Members.Any(m => m.UserId == userId.Value),
                 Trip = new
                 {
-                    invitation.Trip.Id,
-                    invitation.Trip.Name,
-                    invitation.Trip.Description,
-                    invitation.Trip.PrimaryDestination,
-                    invitation.Trip.CoverPhotoUrl
+                    trip.Id,
+                    trip.Name,
+                    trip.Description,
+                    trip.PrimaryDestination,
+                    trip.CoverPhotoUrl,
+                    trip.StartDate,
+                    trip.EndDate,
+                    StopNames = stops.Select(d => d.Name).ToList(),
+                    TravellerCount = Math.Max(trip.Members.Count, 1),
+                    SpotCount = spotCount,
+                    OwnerFirstName = FirstName(trip.User?.Name),
+                    OwnerPhotoUrl = trip.User?.PhotoUrl,
+                    Going = going,
                 }
             });
         }

@@ -15,6 +15,20 @@ namespace TheWanderLustWebAPI.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public int Order { get; set; }
 
+        // Who's sorting it. Null/"anyone": nobody in particular, or the one
+        // person in AssignedToUserId. "people": everyone in AssigneeIds;
+        // "everyone": all the trip's editors. In those two, each person ticks
+        // their own (DoneByIds) and the item is done once all of them have.
+        public string? AssignMode { get; set; }
+        /// <summary>"people": comma-separated user ids.</summary>
+        public string? AssigneeIds { get; set; }
+        /// <summary>"people" / "everyone": who has ticked it off (comma-separated user ids).</summary>
+        public string? DoneByIds { get; set; }
+
+        /// <summary>When to remind whoever hasn't done it yet (UTC; the app sends the evening before the due date, in the phone's time).</summary>
+        public DateTime? ReminderAt { get; set; }
+        public DateTime? ReminderSentAt { get; set; }
+
         // Navigation properties
         public Trip Trip { get; set; }
         public User? AssignedToUser { get; set; }

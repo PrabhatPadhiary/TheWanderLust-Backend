@@ -57,6 +57,7 @@ namespace TheWanderLustWebAPI.Controllers
                     j.Title,
                     j.Body,
                     j.Destination,
+                    j.Destinations,
                     j.StartDate,
                     j.EndDate,
                     j.TravelersCount,
@@ -128,6 +129,7 @@ namespace TheWanderLustWebAPI.Controllers
                     j.Title,
                     j.Body,
                     j.Destination,
+                    j.Destinations,
                     j.StartDate,
                     j.EndDate,
                     j.Vibes,
@@ -146,6 +148,7 @@ namespace TheWanderLustWebAPI.Controllers
                 j.Title,
                 j.Body,
                 j.Destination,
+                j.Destinations,
                 j.StartDate,
                 j.EndDate,
                 j.Vibes,
@@ -212,6 +215,7 @@ namespace TheWanderLustWebAPI.Controllers
                     j.Id,
                     j.Title,
                     j.Destination,
+                    j.Destinations,
                     j.StartDate,
                     j.EndDate,
                     j.Vibes,
@@ -231,6 +235,7 @@ namespace TheWanderLustWebAPI.Controllers
                     j.Id,
                     j.Title,
                     j.Destination,
+                    j.Destinations,
                     j.StartDate,
                     j.EndDate,
                     j.Vibes,
@@ -256,10 +261,12 @@ namespace TheWanderLustWebAPI.Controllers
                     (t.UserId == userId || t.Members.Any(m => m.UserId == userId)));
 
                 // Their places: where their public stories are from.
-                var theirs = await _dbContext.Journals
+                var theirs = (await _dbContext.Journals
                     .Where(j => j.UserId == userId && j.Status == "published" && j.Visibility == "public")
-                    .Select(j => j.Destination)
-                    .ToListAsync();
+                    .Select(j => new { j.Destination, j.Destinations })
+                    .ToListAsync())
+                    .SelectMany(j => AllDestinations(j.Destination, j.Destinations))
+                    .ToList();
                 // Yours: stops on your trips that have ended, and your stories.
                 var today = DateTime.UtcNow.Date;
                 var yourTrips = await _dbContext.TripDestinations
@@ -267,10 +274,12 @@ namespace TheWanderLustWebAPI.Controllers
                         && d.Trip.EndDate != null && d.Trip.EndDate.Value.Date < today)
                     .Select(d => d.Name)
                     .ToListAsync();
-                var yourStories = await _dbContext.Journals
+                var yourStories = (await _dbContext.Journals
                     .Where(j => j.UserId == uid && j.Status == "published")
-                    .Select(j => j.Destination)
-                    .ToListAsync();
+                    .Select(j => new { j.Destination, j.Destinations })
+                    .ToListAsync())
+                    .SelectMany(j => AllDestinations(j.Destination, j.Destinations))
+                    .ToList();
                 var yours = new HashSet<string>(yourTrips.Concat(yourStories).Select(CityKey).Where(k => k.Length > 0));
                 sharedPlaces = theirs
                     .Select(d => (Key: CityKey(d), Label: (d ?? "").Split(',')[0].Trim()))
@@ -291,6 +300,31 @@ namespace TheWanderLustWebAPI.Controllers
                 Rank = rank == null ? null : new { rank.Level, rank.Name },
                 Stories = stories
             });
+        }
+
+        /// <summary>A story's destinations: the list when it has several, else just the one.</summary>
+        private static IEnumerable<string> AllDestinations(string? destination, List<string>? destinations) =>
+            destinations != null && destinations.Count > 0
+                ? destinations
+                : (string.IsNullOrWhiteSpace(destination) ? Enumerable.Empty<string>() : new[] { destination });
+
+        /// <summary>
+        /// Clean up a story's destinations: trimmed, blanks and repeats
+        /// dropped, <paramref name="main"/> first, at most MaxDestinations.
+        /// Null when there's only one (the story then just uses Destination).
+        /// </summary>
+        private static List<string>? NormalizeDestinations(string main, IEnumerable<string>? list)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var result = new List<string>();
+            foreach (var d in new[] { main }.Concat(list ?? Enumerable.Empty<string>()))
+            {
+                var name = d?.Trim();
+                if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
+                result.Add(name);
+                if (result.Count == MaxDestinations) break;
+            }
+            return result.Count > 1 ? result : null;
         }
 
         /// <summary>"Kyoto, Japan" -> "kyoto": the city part, for matching places by name.</summary>
@@ -327,6 +361,7 @@ namespace TheWanderLustWebAPI.Controllers
                     j.Title,
                     j.Body,
                     j.Destination,
+                    j.Destinations,
                     j.StartDate,
                     j.EndDate,
                     j.TravelersCount,
@@ -417,6 +452,7 @@ namespace TheWanderLustWebAPI.Controllers
                 journal.Title,
                 journal.Body,
                 journal.Destination,
+                journal.Destinations,
                 journal.StartDate,
                 journal.EndDate,
                 journal.TravelersCount,
@@ -465,10 +501,13 @@ namespace TheWanderLustWebAPI.Controllers
             if (string.IsNullOrWhiteSpace(dto.Body))
                 return BadRequest("Body is required.");
 
+            // The main destination: as sent, else the first of the list.
+            if (string.IsNullOrWhiteSpace(dto.Destination))
+                dto.Destination = dto.Destinations?.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
             if (string.IsNullOrWhiteSpace(dto.Destination))
                 return BadRequest("Destination is required.");
 
-            var tooLong = TooLong(dto.Title, dto.Body, dto.Destination, dto.ProTips, dto.Places?.Count ?? 0);
+            var tooLong = TooLong(dto.Title, dto.Body, dto.Destination, dto.ProTips, dto.Places?.Count ?? 0, dto.Destinations);
             if (tooLong != null)
                 return BadRequest(tooLong);
 
@@ -493,7 +532,8 @@ namespace TheWanderLustWebAPI.Controllers
                 TripId = dto.TripId,
                 Title = dto.Title,
                 Body = dto.Body,
-                Destination = dto.Destination,
+                Destination = dto.Destination.Trim(),
+                Destinations = NormalizeDestinations(dto.Destination, dto.Destinations),
                 StartDate = dto.StartDate.HasValue ? DateTime.SpecifyKind(dto.StartDate.Value, DateTimeKind.Utc) : null,
                 EndDate = dto.EndDate.HasValue ? DateTime.SpecifyKind(dto.EndDate.Value, DateTimeKind.Utc) : null,
                 TravelersCount = dto.TravelersCount,
@@ -553,7 +593,7 @@ namespace TheWanderLustWebAPI.Controllers
         [Authorize]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateJournalDto dto)
         {
-            var tooLong = dto == null ? null : TooLong(dto.Title, dto.Body, dto.Destination, dto.ProTips, dto.Places?.Count ?? 0);
+            var tooLong = dto == null ? null : TooLong(dto.Title, dto.Body, dto.Destination, dto.ProTips, dto.Places?.Count ?? 0, dto.Destinations);
             if (tooLong != null)
                 return BadRequest(tooLong);
 
@@ -574,8 +614,29 @@ namespace TheWanderLustWebAPI.Controllers
             if (dto.Body != null)
                 journal.Body = dto.Body;
 
-            if (dto.Destination != null)
-                journal.Destination = dto.Destination;
+            if (dto.Destinations != null)
+            {
+                // New list: its first is the main one unless Destination is also sent.
+                var main = !string.IsNullOrWhiteSpace(dto.Destination)
+                    ? dto.Destination.Trim()
+                    : dto.Destinations.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d))?.Trim();
+                if (!string.IsNullOrWhiteSpace(main))
+                {
+                    journal.Destination = main;
+                    journal.Destinations = NormalizeDestinations(main, dto.Destinations);
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.Destination))
+            {
+                // Only the main one changed (e.g. the website, which doesn't
+                // know the list yet): swap it in at the front of the list.
+                var old = journal.Destination;
+                journal.Destination = dto.Destination.Trim();
+                if (journal.Destinations != null)
+                    journal.Destinations = NormalizeDestinations(
+                        journal.Destination,
+                        journal.Destinations.Where(d => !string.Equals(d, old, StringComparison.OrdinalIgnoreCase)));
+            }
 
             if (dto.TripId.HasValue)
                 journal.TripId = dto.TripId.Value == Guid.Empty ? null : dto.TripId;
@@ -663,6 +724,7 @@ namespace TheWanderLustWebAPI.Controllers
                 journal.Title,
                 journal.Body,
                 journal.Destination,
+                journal.Destinations,
                 journal.StartDate,
                 journal.EndDate,
                 journal.TravelersCount,
@@ -902,17 +964,20 @@ namespace TheWanderLustWebAPI.Controllers
         internal const int MaxTitle = 200;
         internal const int MaxBody = 20000;
         internal const int MaxDestination = 200;
+        internal const int MaxDestinations = 5;
         internal const int MaxProTips = 5000;
         internal const int MaxPlaces = 50;
         internal const int MaxPhotosPerStory = 20;
         internal const int MaxComment = 2000;
 
         /// <summary>Null when fine, else what's too long.</summary>
-        private static string? TooLong(string? title, string? body, string? destination, string? proTips, int places)
+        private static string? TooLong(string? title, string? body, string? destination, string? proTips, int places, List<string>? destinations = null)
         {
             if (title?.Length > MaxTitle) return $"Title can be up to {MaxTitle} characters.";
             if (body?.Length > MaxBody) return $"A story can be up to {MaxBody} characters.";
             if (destination?.Length > MaxDestination) return $"Destination can be up to {MaxDestination} characters.";
+            if (destinations != null && destinations.Any(d => d?.Length > MaxDestination))
+                return $"Destination can be up to {MaxDestination} characters.";
             if (proTips?.Length > MaxProTips) return $"Tips can be up to {MaxProTips} characters.";
             if (places > MaxPlaces) return $"A story can tag up to {MaxPlaces} places.";
             return null;

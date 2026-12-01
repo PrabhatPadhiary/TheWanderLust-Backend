@@ -162,10 +162,10 @@ namespace TheWanderLustWebAPI.Services
             return next;
         }
 
-        /// <summary>When a group goes out: joins at once; others once quiet, or at the latest HoldAtMost after the first.</summary>
+        /// <summary>When a group goes out: joins and leaves at once; others once quiet, or at the latest HoldAtMost after the first.</summary>
         private static DateTime DueAt(string kind, IEnumerable<PendingNotification> items)
         {
-            if (kind == NotificationKinds.Joined) return DateTime.MinValue;
+            if (kind is NotificationKinds.Joined or NotificationKinds.Left) return DateTime.MinValue;
             var first = items.Min(p => p.CreatedAt);
             var last = items.Max(p => p.CreatedAt);
             var quiet = last + QuietFor;
@@ -180,6 +180,9 @@ namespace TheWanderLustWebAPI.Services
             {
                 case NotificationKinds.Joined:
                     return $"{actor} joined the trip. Say hi and start planning together!";
+
+                case NotificationKinds.Left:
+                    return $"{actor} left the trip";
 
                 case NotificationKinds.Places:
                 {

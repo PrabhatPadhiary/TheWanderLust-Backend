@@ -19,7 +19,7 @@ namespace TheWanderLustWebAPI.Models
         public Guid ActorId { get; set; }
         /// <summary>See <see cref="NotificationKinds"/>.</summary>
         public string Kind { get; set; }
-        /// <summary>"added", "updated", "removed" or "joined".</summary>
+        /// <summary>"added", "updated", "removed", "joined" or "left".</summary>
         public string Change { get; set; }
         /// <summary>The place / expense / itinerary item's name, when known.</summary>
         public string? ItemName { get; set; }
@@ -35,6 +35,7 @@ namespace TheWanderLustWebAPI.Models
     public static class NotificationKinds
     {
         public const string Joined = "joined";
+        public const string Left = "left";
         public const string Places = "places";
         public const string Expenses = "expenses";
         public const string Itinerary = "itinerary";
