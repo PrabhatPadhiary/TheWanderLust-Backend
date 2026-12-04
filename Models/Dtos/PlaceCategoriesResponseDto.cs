@@ -35,6 +35,9 @@ namespace TheWanderLustWebAPI.Models.Dtos
     public class PhotoDto
     {
         public string Url { get; set; }
+        /// <summary>Who took it, and their Google Maps page: shown with the photo (Google's terms).</summary>
+        public string CreditName { get; set; }
+        public string CreditUrl { get; set; }
     }
 
     /// <summary>One page of places from a paged destination search.</summary>

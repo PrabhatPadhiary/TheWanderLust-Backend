@@ -39,7 +39,7 @@ namespace TheWanderLustWebAPI.Models
     }
 
     /// <summary>
-    /// One choice in a poll: a saved place on the trip (name and photo copied,
+    /// One choice in a poll: a saved place on the trip (name copied,
     /// so it survives the place being removed) or plain text ("Rest at the hotel").
     /// </summary>
     public class TripPollOption
@@ -50,6 +50,7 @@ namespace TheWanderLustWebAPI.Models
         public Guid PollId { get; set; }
         public string Text { get; set; }
         public Guid? TripPlaceId { get; set; }
+        /// <summary>No longer saved (Google's terms); shown from the saved place.</summary>
         public string? PhotoUrl { get; set; }
         /// <summary>The saved place's category ("food", "stays"...), for the itinerary.</summary>
         public string? Category { get; set; }

@@ -7,6 +7,8 @@ namespace TheWanderLustWebAPI.Models.Dtos
         public string FormattedAddress { get; set; }
         public string FormattedPhoneNumber { get; set; }
         public string Website { get; set; }
+        /// <summary>The place on Google Maps.</summary>
+        public string GoogleMapsUrl { get; set; }
         /// <summary>Takes table reservations (Google); null when unknown.</summary>
         public bool? Reservable { get; set; }
         public double? Rating { get; set; }
@@ -21,6 +23,8 @@ namespace TheWanderLustWebAPI.Models.Dtos
     public class ReviewDto
     {
         public string AuthorName { get; set; }
+        /// <summary>The reviewer's Google Maps page.</summary>
+        public string AuthorUrl { get; set; }
         public string ProfilePhotoUrl { get; set; }
         public int Rating { get; set; }
         public string Text { get; set; }

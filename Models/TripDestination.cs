@@ -1,6 +1,6 @@
 namespace TheWanderLustWebAPI.Models
 {
-    public class TripDestination
+    public class TripDestination : IPlaceCoordinates
     {
         public Guid Id { get; set; }
         public string GooglePlaceId { get; set; }
@@ -8,6 +8,9 @@ namespace TheWanderLustWebAPI.Models
         public string Name { get; set; }
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
+        public DateTime? CoordinatesAt { get; set; }
+        string? IPlaceCoordinates.GoogleId => GooglePlaceId;
+        // No longer saved: Google's terms don't allow keeping it.
         public string? PhotoUrl { get; set; }
         public int Order { get; set; } = 0;
         public DateTime? StartDate { get; set; }

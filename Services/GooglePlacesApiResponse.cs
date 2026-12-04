@@ -152,6 +152,9 @@ namespace TheWanderLustWebAPI.Services
         [JsonPropertyName("formatted_phone_number")]
         public string FormattedPhoneNumber { get; set; }
 
+        [JsonPropertyName("url")]
+        public string Url { get; set; }
+
         [JsonPropertyName("website")]
         public string Website { get; set; }
 
@@ -185,6 +188,9 @@ namespace TheWanderLustWebAPI.Services
     {
         [JsonPropertyName("author_name")]
         public string AuthorName { get; set; }
+
+        [JsonPropertyName("author_url")]
+        public string AuthorUrl { get; set; }
 
         [JsonPropertyName("profile_photo_url")]
         public string ProfilePhotoUrl { get; set; }
@@ -238,6 +244,10 @@ namespace TheWanderLustWebAPI.Services
 
     internal class GooglePhoto
     {
+        // Who took it: a link, e.g. <a href="https://maps.google.com/maps/contrib/1">Asha</a>
+        [JsonPropertyName("html_attributions")]
+        public List<string> HtmlAttributions { get; set; }
+
         [JsonPropertyName("photo_reference")]
         public string PhotoReference { get; set; }
 

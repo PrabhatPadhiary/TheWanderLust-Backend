@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TheWanderLustWebAPI.Context;
 using TheWanderLustWebAPI.Models;
 using TheWanderLustWebAPI.Models.Dtos;
+using TheWanderLustWebAPI.Services;
 using TheWanderLustWebAPI.Settings;
 
 namespace TheWanderLustWebAPI.Controllers
@@ -123,7 +124,7 @@ namespace TheWanderLustWebAPI.Controllers
                     trip.Name,
                     trip.Description,
                     trip.PrimaryDestination,
-                    trip.CoverPhotoUrl,
+                    CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
                     trip.StartDate,
                     trip.EndDate,
                     StopNames = stops.Select(d => d.Name).ToList(),
@@ -257,7 +258,7 @@ namespace TheWanderLustWebAPI.Controllers
                 trip.Description,
                 trip.StartDate,
                 trip.EndDate,
-                trip.CoverPhotoUrl,
+                CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
                 trip.TravelersCount,
                 trip.PrimaryDestination,
                 trip.TotalBudget,
@@ -272,7 +273,7 @@ namespace TheWanderLustWebAPI.Controllers
                     d.Name,
                     d.Latitude,
                     d.Longitude,
-                    d.PhotoUrl,
+                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, d.GooglePlaceId),
                     d.Order,
                     d.StartDate,
                     d.EndDate

@@ -8,6 +8,7 @@ namespace TheWanderLustWebAPI.Models
         public string? Description { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+        /// <summary>A picture that isn't Google's, if any; else clients get the main stop's photo (PlacePhotoLinks.Cover).</summary>
         public string? CoverPhotoUrl { get; set; }
         public int TravelersCount { get; set; }
         public string? PrimaryDestination { get; set; }

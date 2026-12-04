@@ -38,6 +38,34 @@ namespace TheWanderLustWebAPI.Context
         public DbSet<TripPollOption> TripPollOptions { get; set; }
         public DbSet<TripPollVote> TripPollVotes { get; set; }
 
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            DateCoordinates();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            DateCoordinates();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        // New coordinates are dated (Google allows keeping them for 30 days),
+        // unless they come with a date, like those of a copied trip.
+        private void DateCoordinates()
+        {
+            foreach (var entry in ChangeTracker.Entries<IPlaceCoordinates>())
+            {
+                var place = entry.Entity;
+                if (place.Latitude == null) continue;
+                var isNew = entry.State == EntityState.Added && place.CoordinatesAt == null;
+                var moved = entry.State == EntityState.Modified
+                    && (entry.Property(nameof(place.Latitude)).IsModified || entry.Property(nameof(place.Longitude)).IsModified)
+                    && !entry.Property(nameof(place.CoordinatesAt)).IsModified;
+                if (isNew || moved) place.CoordinatesAt = DateTime.UtcNow;
+            }
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>(entity =>

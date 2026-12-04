@@ -43,10 +43,8 @@ namespace TheWanderLustWebAPI.Controllers
                     f.Id,
                     f.PlaceId,
                     f.PlaceName,
-                    f.Vicinity,
-                    f.Rating,
-                    f.UserRatingsTotal,
-                    f.PhotoUrl,
+                    Vicinity = "", // not kept (Google's terms); older apps expect the field
+                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, f.PlaceId),
                     f.Category,
                     f.City,
                     f.CreatedAt
@@ -78,10 +76,6 @@ namespace TheWanderLustWebAPI.Controllers
                 UserId = userId.Value,
                 PlaceId = dto.PlaceId,
                 PlaceName = dto.PlaceName,
-                Vicinity = dto.Vicinity,
-                Rating = dto.Rating,
-                UserRatingsTotal = dto.UserRatingsTotal,
-                PhotoUrl = PlacePhotoLinks.StripKey(dto.PhotoUrl),
                 Category = dto.Category,
                 // Null if Google couldn't be reached; the next list request retries.
                 City = await _places.GetPlaceCity(dto.PlaceId, HttpContext.RequestAborted),
@@ -139,10 +133,6 @@ namespace TheWanderLustWebAPI.Controllers
                     UserId = userId.Value,
                     PlaceId = f.PlaceId,
                     PlaceName = f.PlaceName,
-                    Vicinity = f.Vicinity,
-                    Rating = f.Rating,
-                    UserRatingsTotal = f.UserRatingsTotal,
-                    PhotoUrl = f.PhotoUrl,
                     Category = f.Category,
                     CreatedAt = DateTime.UtcNow
                 })

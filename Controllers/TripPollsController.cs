@@ -111,7 +111,7 @@ namespace TheWanderLustWebAPI.Controllers
                     Id = Guid.NewGuid(),
                     Text = text,
                     TripPlaceId = place?.Id,
-                    PhotoUrl = place?.PhotoUrl,
+                    TripPlace = place,
                     Category = place?.Category,
                     Order = options.Count,
                 });
@@ -312,7 +312,7 @@ namespace TheWanderLustWebAPI.Controllers
         private Task<List<TripPoll>> LoadPolls(IQueryable<TripPoll> query) =>
             query
                 .Include(p => p.CreatedByUser)
-                .Include(p => p.Options)
+                .Include(p => p.Options).ThenInclude(o => o.TripPlace)
                 .Include(p => p.Votes).ThenInclude(v => v.User)
                 .AsSplitQuery()
                 .ToListAsync();
@@ -332,7 +332,7 @@ namespace TheWanderLustWebAPI.Controllers
             return poll.Options.Where(o => counts[o.Id] == top).OrderBy(o => o.Order).ToList();
         }
 
-        private static object Shape(TripPoll p, Guid userId, string role, DateTime now)
+        private object Shape(TripPoll p, Guid userId, string role, DateTime now)
         {
             var closed = p.IsClosed(now);
             var leaders = Winners(p).Select(o => o.Id).ToList();
@@ -359,7 +359,7 @@ namespace TheWanderLustWebAPI.Controllers
                     o.Id,
                     o.Text,
                     o.TripPlaceId,
-                    o.PhotoUrl,
+                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, o.TripPlace?.PlaceId),
                     o.Category,
                     Votes = p.Votes.Count(v => v.OptionId == o.Id),
                     Voters = p.Votes

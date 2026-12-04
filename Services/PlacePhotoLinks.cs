@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using TheWanderLustWebAPI.Models;
 
 namespace TheWanderLustWebAPI.Services
 {
@@ -31,18 +32,35 @@ namespace TheWanderLustWebAPI.Services
         public static string BaseUrl(HttpRequest request) =>
             $"{request.Scheme}://{request.Host}{request.PathBase}";
 
+        /// <summary>Link to a place's main photo, from its id alone (looked up when it loads).</summary>
+        public static string ForPlace(HttpRequest request, string placeId) =>
+            string.IsNullOrWhiteSpace(placeId)
+                ? null
+                : $"{BaseUrl(request)}/api/Destinations/place-photo?placeId={Uri.EscapeDataString(placeId)}&maxWidth=800";
+
         /// <summary>
-        /// For storing: a Google photo URL without its key (host-independent;
-        /// turned into a proxy link on the way out). Anything else unchanged.
+        /// For storing: null for any link to a Google photo (its terms allow
+        /// keeping the place id, not the photo or its reference). Other pictures
+        /// are unchanged.
         /// </summary>
-        public static string StripKey(string url)
-        {
-            if (string.IsNullOrEmpty(url)) return url;
-            var parts = Parse(url);
-            return parts == null
-                ? url
-                : $"https://maps.googleapis.com/maps/api/place/photo?maxwidth={parts.Value.Width}&photo_reference={Uri.EscapeDataString(parts.Value.Reference)}";
-        }
+        public static string ForStoring(string url) =>
+            string.IsNullOrWhiteSpace(url) || IsGooglePhoto(url) ? null : url;
+
+        private static bool IsGooglePhoto(string url) =>
+            !url.StartsWith("http", StringComparison.OrdinalIgnoreCase) // a bare reference
+            || Contains(url)
+            || url.Contains(ProxyPath + "?", StringComparison.OrdinalIgnoreCase)
+            || url.Contains("/api/Destinations/place-photo?", StringComparison.OrdinalIgnoreCase)
+            || url.Contains("googleusercontent.com/place", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A trip's cover: its own picture, else its main stop's photo. Needs Destinations loaded.</summary>
+        public static string Cover(HttpRequest request, Trip trip) =>
+            ForStoring(trip.CoverPhotoUrl) ?? ForPlace(request, MainStopId(trip));
+
+        /// <summary>The Google id of the primary stop, else of the first (older trips).</summary>
+        public static string MainStopId(Trip trip) =>
+            (trip.Destinations.FirstOrDefault(d => d.Id == trip.PrimaryDestinationId)
+                ?? trip.Destinations.OrderBy(d => d.Order).ThenBy(d => d.CreatedAt).FirstOrDefault())?.GooglePlaceId;
 
         /// <summary>True if the text has a Google photo link to rewrite.</summary>
         public static bool Contains(string text) =>

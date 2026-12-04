@@ -14,46 +14,19 @@ namespace TheWanderLustWebAPI.Controllers
     public class TripsController : ControllerBase
     {
         private readonly AppDbContext _dbContext;
-        private readonly IGooglePlacesService _placesService;
+        private readonly PlaceCoordinates _coordinates;
         private readonly ILogger<TripsController> _logger;
 
-        public TripsController(AppDbContext dbContext, IGooglePlacesService placesService, ILogger<TripsController> logger)
+        public TripsController(AppDbContext dbContext, PlaceCoordinates coordinates, ILogger<TripsController> logger)
         {
             _dbContext = dbContext;
-            _placesService = placesService;
+            _coordinates = coordinates;
             _logger = logger;
         }
 
-        /// <summary>
-        /// Looks up a stop's coordinates from Google when they're missing (the app
-        /// can send a trip before the city's details have loaded). Without them the
-        /// app can't show "2.5 km from centre" for the stop's saved spots. Returns
-        /// true if any stop was filled in. Lookups are cached by the places service,
-        /// and a failure just leaves the stop as it was.
-        /// </summary>
-        private async Task<bool> FillMissingCoordinates(IEnumerable<TripDestination> destinations)
-        {
-            var filled = false;
-            foreach (var d in destinations)
-            {
-                if ((d.Latitude != null && d.Longitude != null) || string.IsNullOrWhiteSpace(d.GooglePlaceId))
-                    continue;
-                try
-                {
-                    var geo = (await _placesService.GetPlaceDetails(d.GooglePlaceId))?.Geometry;
-                    if (geo == null || (geo.Latitude == 0 && geo.Longitude == 0))
-                        continue;
-                    d.Latitude = geo.Latitude;
-                    d.Longitude = geo.Longitude;
-                    filled = true;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Couldn't look up coordinates for destination {DestinationId}", d.Id);
-                }
-            }
-            return filled;
-        }
+        // Coordinates looked up again per request, at most (see PlaceCoordinates).
+        private const int RefreshPerList = 10;
+        private const int RefreshPerTrip = 20;
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
@@ -71,6 +44,8 @@ namespace TheWanderLustWebAPI.Controllers
                     || t.Members.Any(m => m.UserId == userId.Value))
                 .OrderByDescending(t => t.StartDate)
                 .ToListAsync();
+            await _coordinates.RefreshAsync(
+                trips.Where(t => t.Status != "completed").SelectMany(t => t.Destinations), RefreshPerList, HttpContext.RequestAborted);
 
             // Progress for each trip's card ("2 days unplanned", "Packing 4/20",
             // "₹8,400 of ₹20,000 spent"): a few narrow queries, summed here.
@@ -100,7 +75,7 @@ namespace TheWanderLustWebAPI.Controllers
                 t.Description,
                 t.StartDate,
                 t.EndDate,
-                t.CoverPhotoUrl,
+                CoverPhotoUrl = PlacePhotoLinks.Cover(Request, t),
                 t.TravelersCount,
                 t.PrimaryDestination,
                 t.TotalBudget,
@@ -212,9 +187,10 @@ namespace TheWanderLustWebAPI.Controllers
             if (trip == null)
                 return NotFound("Trip not found.");
 
-            // Older trips may have a stop saved without coordinates: fill them in once.
-            if (await FillMissingCoordinates(trip.Destinations))
-                await _dbContext.SaveChangesAsync();
+            // Stops first (the app needs them for "2.5 km from centre"), then saved spots.
+            await _coordinates.RefreshAsync(
+                trip.Destinations.Cast<IPlaceCoordinates>().Concat(trip.Destinations.SelectMany(d => d.Places)),
+                RefreshPerTrip, HttpContext.RequestAborted);
 
             return Ok(new
             {
@@ -223,7 +199,7 @@ namespace TheWanderLustWebAPI.Controllers
                 trip.Description,
                 trip.StartDate,
                 trip.EndDate,
-                trip.CoverPhotoUrl,
+                CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
                 trip.TravelersCount,
                 trip.PrimaryDestination,
                 trip.TotalBudget,
@@ -241,7 +217,7 @@ namespace TheWanderLustWebAPI.Controllers
                     d.Name,
                     d.Latitude,
                     d.Longitude,
-                    d.PhotoUrl,
+                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, d.GooglePlaceId),
                     d.Order,
                     d.StartDate,
                     d.EndDate,
@@ -250,10 +226,7 @@ namespace TheWanderLustWebAPI.Controllers
                         p.Id,
                         p.PlaceId,
                         p.PlaceName,
-                        p.Vicinity,
-                        p.Rating,
-                        p.UserRatingsTotal,
-                        p.PhotoUrl,
+                        PhotoUrl = PlacePhotoLinks.ForPlace(Request, p.PlaceId),
                         p.Category,
                         p.Latitude,
                         p.Longitude,
@@ -300,7 +273,7 @@ namespace TheWanderLustWebAPI.Controllers
                 Description = dto.Description,
                 StartDate = ToUtc(dto.StartDate),
                 EndDate = ToUtc(dto.EndDate),
-                CoverPhotoUrl = PlacePhotoLinks.StripKey(dto.CoverPhotoUrl),
+                CoverPhotoUrl = PlacePhotoLinks.ForStoring(dto.CoverPhotoUrl),
                 TravelersCount = dto.TravelersCount,
                 PrimaryDestination = dto.PrimaryDestination,
                 TotalBudget = dto.TotalBudget,
@@ -333,13 +306,12 @@ namespace TheWanderLustWebAPI.Controllers
                     Name = dto.Destination.Name,
                     Latitude = dto.Destination.Latitude,
                     Longitude = dto.Destination.Longitude,
-                    PhotoUrl = PlacePhotoLinks.StripKey(dto.Destination.PhotoUrl),
                     Order = dto.Destination.Order,
                     StartDate = ToUtc(dto.Destination.StartDate),
                     EndDate = ToUtc(dto.Destination.EndDate),
                     CreatedAt = DateTime.UtcNow
                 };
-                await FillMissingCoordinates(new[] { destination });
+                await _coordinates.FillAsync(new[] { destination }, 1, HttpContext.RequestAborted);
                 _dbContext.TripDestinations.Add(destination);
                 trip.PrimaryDestinationId = destination.Id;
             }
@@ -398,7 +370,7 @@ namespace TheWanderLustWebAPI.Controllers
                 return BadRequest("End date must be after start date.");
 
             if (dto.CoverPhotoUrl != null)
-                trip.CoverPhotoUrl = PlacePhotoLinks.StripKey(dto.CoverPhotoUrl);
+                trip.CoverPhotoUrl = PlacePhotoLinks.ForStoring(dto.CoverPhotoUrl);
 
             if (dto.TravelersCount.HasValue)
                 trip.TravelersCount = dto.TravelersCount.Value;
@@ -452,14 +424,13 @@ namespace TheWanderLustWebAPI.Controllers
                 Name = dto.Name,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
-                PhotoUrl = PlacePhotoLinks.StripKey(dto.PhotoUrl),
                 Order = dto.Order,
                 StartDate = ToUtc(dto.StartDate),
                 EndDate = ToUtc(dto.EndDate),
                 CreatedAt = DateTime.UtcNow
             };
 
-            await FillMissingCoordinates(new[] { destination });
+            await _coordinates.FillAsync(new[] { destination }, 1, HttpContext.RequestAborted);
             _dbContext.TripDestinations.Add(destination);
             await _dbContext.SaveChangesAsync();
 
@@ -650,8 +621,7 @@ namespace TheWanderLustWebAPI.Controllers
 
             trip.PrimaryDestinationId = stop.Id;
             trip.PrimaryDestination = stop.Name;
-            if (!string.IsNullOrEmpty(stop.PhotoUrl))
-                trip.CoverPhotoUrl = stop.PhotoUrl;
+            trip.CoverPhotoUrl = null; // the cover is now this stop's photo
             trip.UpdatedAt = DateTime.UtcNow;
             await _dbContext.SaveChangesAsync();
 
@@ -792,7 +762,7 @@ namespace TheWanderLustWebAPI.Controllers
                 Description = source.Description,
                 StartDate = shift != null ? Move(source.StartDate) : null,
                 EndDate = shift != null ? Move(source.EndDate) : null,
-                CoverPhotoUrl = source.CoverPhotoUrl,
+                CoverPhotoUrl = PlacePhotoLinks.ForStoring(source.CoverPhotoUrl),
                 TravelersCount = source.TravelersCount,
                 PrimaryDestination = source.PrimaryDestination,
                 TotalBudget = source.TotalBudget,
@@ -823,7 +793,7 @@ namespace TheWanderLustWebAPI.Controllers
                     Name = d.Name,
                     Latitude = d.Latitude,
                     Longitude = d.Longitude,
-                    PhotoUrl = d.PhotoUrl,
+                    CoordinatesAt = d.CoordinatesAt,
                     Order = d.Order,
                     StartDate = Move(d.StartDate),
                     EndDate = Move(d.EndDate),
@@ -839,13 +809,10 @@ namespace TheWanderLustWebAPI.Controllers
                         TripDestinationId = stop.Id,
                         PlaceId = p.PlaceId,
                         PlaceName = p.PlaceName,
-                        Vicinity = p.Vicinity,
-                        Rating = p.Rating,
-                        UserRatingsTotal = p.UserRatingsTotal,
-                        PhotoUrl = p.PhotoUrl,
                         Category = p.Category,
                         Latitude = p.Latitude,
                         Longitude = p.Longitude,
+                        CoordinatesAt = p.CoordinatesAt,
                         Notes = p.Notes,
                         CreatedAt = p.CreatedAt
                     };

@@ -19,10 +19,14 @@ namespace TheWanderLustWebAPI.Controllers
         private readonly ILogger<JournalsController> _logger;
         private readonly StoryNotifier _notifier;
         private readonly ModerationService _moderation;
+        private readonly PlaceCoordinates _coordinates;
+        // Coordinates looked up again per request, at most (see PlaceCoordinates).
+        private const int RefreshPerRequest = 10;
 
         public JournalsController(AppDbContext dbContext, CloudinaryService cloudinaryService, ILogger<JournalsController> logger,
-            StoryNotifier notifier, ModerationService moderation)
+            StoryNotifier notifier, ModerationService moderation, PlaceCoordinates coordinates)
         {
+            _coordinates = coordinates;
             _moderation = moderation;
             _dbContext = dbContext;
             _cloudinaryService = cloudinaryService;
@@ -203,6 +207,11 @@ namespace TheWanderLustWebAPI.Controllers
             // Their traveller rank: just the level and name, not what it's made of.
             var rank = author.IsBlocked ? null : await RankCalculator.ForUserAsync(_dbContext, userId);
 
+            if (!author.IsBlocked)
+                await _coordinates.RefreshStoriesAsync(
+                    p => p.Journal.UserId == userId && p.Journal.Status == "published" && p.Journal.Visibility == "public",
+                    RefreshPerRequest, HttpContext.RequestAborted);
+
             var authorRef = new { author.Id, author.Name, author.PhotoUrl };
             var stories = author.IsBlocked ? new List<object>() : (await _dbContext.Journals
                 .AsNoTracking()
@@ -345,6 +354,8 @@ namespace TheWanderLustWebAPI.Controllers
             if (userId == null)
                 return Unauthorized();
 
+            await _coordinates.RefreshStoriesAsync(p => p.Journal.UserId == userId.Value, RefreshPerRequest, HttpContext.RequestAborted);
+
             var journals = await _dbContext.Journals
                 .Include(j => j.Places)
                 .Include(j => j.Photos)
@@ -394,6 +405,69 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         /// <summary>
+        /// Stories you liked, most recently liked first (the latest LikedLimit),
+        /// in the feed's shape. Only ones still public and published; stories by
+        /// people you blocked, or that you hid / reported, are left out.
+        /// Auth required.
+        /// </summary>
+        [HttpGet("liked")]
+        [Authorize]
+        public async Task<IActionResult> GetLiked()
+        {
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+            var uid = userId.Value;
+
+            var journals = await _dbContext.JournalLikes
+                .AsNoTracking()
+                .Where(l => l.UserId == uid)
+                .Where(l => l.Journal.Status == "published" && l.Journal.Visibility == "public" && l.Journal.User.IsActive)
+                .Where(l => !_dbContext.UserBlocks.Any(b => b.BlockerId == uid && b.BlockedId == l.Journal.UserId)
+                    && !_dbContext.HiddenJournals.Any(h => h.UserId == uid && h.JournalId == l.JournalId))
+                .OrderByDescending(l => l.CreatedAt)
+                .Take(LikedLimit)
+                .Select(l => new
+                {
+                    l.Journal.Id,
+                    l.Journal.Title,
+                    l.Journal.Body,
+                    l.Journal.Destination,
+                    l.Journal.Destinations,
+                    l.Journal.StartDate,
+                    l.Journal.EndDate,
+                    l.Journal.TravelersCount,
+                    l.Journal.Budget,
+                    l.Journal.Currency,
+                    l.Journal.ProTips,
+                    l.Journal.Vibes,
+                    l.Journal.LikesCount,
+                    l.Journal.CommentsCount,
+                    l.Journal.PublishedAt,
+                    l.Journal.CreatedAt,
+                    LikedAt = l.CreatedAt,
+                    Author = new { l.Journal.User.Id, l.Journal.User.Name, l.Journal.User.PhotoUrl },
+                    Places = l.Journal.Places.Select(p => new
+                    {
+                        p.Id,
+                        p.PlaceName,
+                        p.Category,
+                        p.GooglePlaceId,
+                        p.Latitude,
+                        p.Longitude
+                    }),
+                    Photos = l.Journal.Photos.OrderBy(ph => ph.Order).Select(ph => new { ph.Id, ph.Url, ph.Order }),
+                    IsLiked = true
+                })
+                .ToListAsync();
+
+            return Ok(journals);
+        }
+
+        // "Liked stories" lists at most this many of the latest.
+        private const int LikedLimit = 100;
+
+        /// <summary>
         /// Get a single journal by id. Public published journals are accessible to all.
         /// Private or draft journals are only accessible to the author.
         /// </summary>
@@ -428,6 +502,8 @@ namespace TheWanderLustWebAPI.Controllers
             if (blockedUsers.Contains(journal.UserId))
                 return NotFound("Journal not found.");
 
+            await _coordinates.RefreshAsync(journal.Places, RefreshPerRequest, HttpContext.RequestAborted);
+
             // Fetch comments with author info
             var comments = await _dbContext.JournalComments
                 .Include(c => c.User)
@@ -442,6 +518,18 @@ namespace TheWanderLustWebAPI.Controllers
                     c.UpdatedAt,
                     Author = new { c.User.Id, c.User.Name, c.User.PhotoUrl }
                 })
+                .ToListAsync();
+
+            // "Liked by Avipsa, Rahul and 6 others": the latest few who liked it
+            // (not you: the app says "You" itself; not people you blocked).
+            var likedBy = await _dbContext.JournalLikes
+                .AsNoTracking()
+                .Where(l => l.JournalId == id && l.User.IsActive
+                    && (!userId.HasValue || l.UserId != userId.Value)
+                    && !blockedUsers.Contains(l.UserId))
+                .OrderByDescending(l => l.CreatedAt)
+                .Take(LikedByPreview)
+                .Select(l => new { l.User.Id, l.User.Name, l.User.PhotoUrl })
                 .ToListAsync();
 
             return Ok(new
@@ -470,6 +558,7 @@ namespace TheWanderLustWebAPI.Controllers
                 journal.UpdatedAt,
                 journal.PublishedAt,
                 IsLikedByMe = isLikedByMe,
+                LikedBy = likedBy,
                 Author = new { journal.User.Id, journal.User.Name, journal.User.PhotoUrl },
                 Photos = journal.Photos
                     .OrderBy(p => p.Order)
@@ -688,6 +777,11 @@ namespace TheWanderLustWebAPI.Controllers
             // Replace places if provided
             if (dto.Places != null)
             {
+                // Coordinates sent back unchanged keep their date (30 days at most).
+                var dates = journal.Places
+                    .Where(p => p.Latitude != null && !string.IsNullOrEmpty(p.GooglePlaceId))
+                    .GroupBy(p => (p.GooglePlaceId, p.Latitude, p.Longitude))
+                    .ToDictionary(g => g.Key, g => g.First().CoordinatesAt);
                 _dbContext.JournalPlaces.RemoveRange(journal.Places);
 
                 foreach (var p in dto.Places)
@@ -703,7 +797,8 @@ namespace TheWanderLustWebAPI.Controllers
                         Category = string.IsNullOrWhiteSpace(p.Category) ? "other" : p.Category.ToLower(),
                         GooglePlaceId = p.GooglePlaceId,
                         Latitude = p.Latitude,
-                        Longitude = p.Longitude
+                        Longitude = p.Longitude,
+                        CoordinatesAt = dates.GetValueOrDefault((p.GooglePlaceId, p.Latitude, p.Longitude))
                     });
                 }
             }
@@ -1390,6 +1485,48 @@ namespace TheWanderLustWebAPI.Controllers
                 await _notifier.LikedAsync(journal, userId.Value);
                 return Ok(new { liked = true, likesCount = journal.LikesCount });
             }
+        }
+
+        // How many likers the story page names ("Liked by A, B and 6 others").
+        private const int LikedByPreview = 3;
+        // The full likes list shows at most this many (newest first).
+        private const int LikesListLimit = 200;
+
+        /// <summary>
+        /// Everyone who liked a story, most recent first (the latest LikesListLimit):
+        /// the list behind "Liked by …". Same visibility as the story itself; people
+        /// you blocked and suspended accounts are left out. No auth required.
+        /// </summary>
+        [HttpGet("{id}/likes")]
+        public async Task<IActionResult> GetLikes(Guid id)
+        {
+            var journal = await _dbContext.Journals
+                .AsNoTracking()
+                .Where(j => j.Id == id)
+                .Select(j => new { j.UserId, j.Status, j.Visibility, AuthorActive = j.User.IsActive })
+                .FirstOrDefaultAsync();
+            if (journal == null)
+                return NotFound("Journal not found.");
+
+            var userId = await GetCurrentUserId();
+            if (journal.Status != "published" || journal.Visibility != "public" || !journal.AuthorActive)
+            {
+                if (userId == null || journal.UserId != userId.Value)
+                    return NotFound("Journal not found.");
+            }
+            var (blockedUsers, _) = await ExclusionsFor(userId);
+            if (blockedUsers.Contains(journal.UserId))
+                return NotFound("Journal not found.");
+
+            var likers = await _dbContext.JournalLikes
+                .AsNoTracking()
+                .Where(l => l.JournalId == id && l.User.IsActive && !blockedUsers.Contains(l.UserId))
+                .OrderByDescending(l => l.CreatedAt)
+                .Take(LikesListLimit)
+                .Select(l => new { l.User.Id, l.User.Name, l.User.PhotoUrl, LikedAt = l.CreatedAt })
+                .ToListAsync();
+
+            return Ok(likers);
         }
 
         /// <summary>

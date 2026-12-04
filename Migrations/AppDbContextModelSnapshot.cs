@@ -392,6 +392,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("Category")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("CoordinatesAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("GooglePlaceId")
                         .HasColumnType("text");
 
@@ -692,6 +695,9 @@ namespace TheWanderLustWebAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CoordinatesAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -818,6 +824,9 @@ namespace TheWanderLustWebAPI.Migrations
 
                     b.Property<string>("Category")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("CoordinatesAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

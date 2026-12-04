@@ -49,7 +49,7 @@ builder.Services.Configure<GooglePlacesSettings>(
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IGooglePlacesService, GooglePlacesService>();
-// Place id -> main photo, with its own size-limited cache (see PlacePhotoService).
+// Place id -> main photo, never stored (see PlacePhotoService).
 builder.Services.AddHttpClient(nameof(PlacePhotoService));
 builder.Services.AddSingleton<PlacePhotoService>();
 
@@ -77,6 +77,11 @@ builder.Services.AddSingleton<ChecklistReminderSignal>();
 builder.Services.AddHostedService<ChecklistReminderWorker>();
 // "How was your trip? Share your story", the day after a trip ends.
 builder.Services.AddHostedService<StoryPromptWorker>();
+// Saved coordinates: refreshed when opened, deleted after Google's 30 days.
+// (Not while developing: the local API uses the live database.)
+builder.Services.AddScoped<PlaceCoordinates>();
+if (!builder.Environment.IsDevelopment())
+    builder.Services.AddHostedService<CoordinateExpiryWorker>();
 
 builder.Services.AddControllers(options =>
 {

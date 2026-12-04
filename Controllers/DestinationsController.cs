@@ -16,23 +16,23 @@ namespace TheWanderLustWebAPI.Controllers
     public class DestinationsController : ControllerBase
     {
         private readonly IGooglePlacesService _placesService;
-        private readonly IMemoryCache _cache;
         private readonly PlacePhotoService _placePhotos;
         private readonly HttpClient _httpClient;
         private readonly string _apiKey;
+        private readonly bool _samplePhotos;
 
         public DestinationsController(
             IGooglePlacesService placesService,
-            IMemoryCache cache,
             PlacePhotoService placePhotos,
             IHttpClientFactory httpClientFactory,
-            IOptions<GooglePlacesSettings> placesSettings)
+            IOptions<GooglePlacesSettings> placesSettings,
+            IWebHostEnvironment environment)
         {
             _placesService = placesService;
-            _cache = cache;
             _placePhotos = placePhotos;
             _httpClient = httpClientFactory.CreateClient();
             _apiKey = placesSettings.Value.ApiKey;
+            _samplePhotos = environment.IsDevelopment() && placesSettings.Value.UseSamplePhotos;
         }
 
         /// <summary>
@@ -62,10 +62,6 @@ namespace TheWanderLustWebAPI.Controllers
             var near = lat.HasValue && lng.HasValue
                 && lat.Value is >= -90 and <= 90 && lng.Value is >= -180 and <= 180;
             var radiusMetres = Math.Clamp(radius ?? 50000, 1000, 500000);
-            var nearKey = near ? $"_{lat!.Value:F3},{lng!.Value:F3},{radiusMetres}" : "";
-            var cacheKey = $"autocomplete_{(allPlaces ? "all" : "regions")}{nearKey}_{query.ToLowerInvariant().Trim()}";
-            if (_cache.TryGetValue(cacheKey, out object cachedResult))
-                return Ok(cachedResult);
 
             try
             {
@@ -97,8 +93,6 @@ namespace TheWanderLustWebAPI.Controllers
                     results = new List<object>();
                 }
 
-                _cache.Set(cacheKey, results, TimeSpan.FromHours(1));
-
                 return Ok(results);
             }
             catch (HttpRequestException)
@@ -107,16 +101,47 @@ namespace TheWanderLustWebAPI.Controllers
             }
         }
 
+        // Home's "Near you" row asks for no limit. Each place shown loads a photo,
+        // and every photo is a paid Google request, so keep this small.
+        private const int DefaultNearbyLimit = 5;
+        private const int MaxNearbyLimit = 10; // older apps ask for 20 and show them all at once
+
         // Google place types the "Near you" list can ask for.
         private static readonly HashSet<string> NearbyTypes = new(StringComparer.Ordinal)
         {
             "tourist_attraction", "restaurant", "cafe", "park", "museum", "bar", "shopping_mall",
         };
 
+        // Google also marks some hotels, restaurants and shops as a "tourist
+        // attraction". Hotels never belong in the sights; food, shops and travel
+        // agents only when the place is a real sight too (a museum with a café).
+        private static readonly HashSet<string> NotSights = new(StringComparer.Ordinal)
+        {
+            "restaurant", "cafe", "bar", "bakery", "food", "meal_takeaway", "meal_delivery", "night_club",
+            "store", "shopping_mall", "clothing_store", "jewelry_store", "supermarket", "convenience_store",
+            "travel_agency", "real_estate_agency",
+        };
+        private static readonly HashSet<string> RealSights = new(StringComparer.Ordinal)
+        {
+            "museum", "art_gallery", "park", "natural_feature", "zoo", "aquarium", "amusement_park",
+            "place_of_worship", "hindu_temple", "church", "mosque", "synagogue", "stadium",
+        };
+
+        private static bool IsSight(System.Text.Json.JsonElement place)
+        {
+            if (!place.TryGetProperty("types", out var list)) return true;
+            var types = list.EnumerateArray().Select(t => t.GetString() ?? "").ToList();
+            if (types.Contains("lodging")) return false;
+            return types.Any(RealSights.Contains) || !types.Any(NotSights.Contains);
+        }
+
         /// <summary>
         /// Get places near a latitude and longitude: tourist attractions by
         /// default, or one of a few other Google place types (food, cafés, ...).
-        /// <paramref name="limit"/> caps the count (Google returns at most 20).
+        /// <paramref name="limit"/> caps the count (at most MaxNearbyLimit). Places
+        /// with a photo come first, so cards rarely need a placeholder.
+        /// <paramref name="all"/>: everything Google found in the one search (up to
+        /// 20), for the app's "Show more places", which shows them in two steps.
         /// </summary>
         [HttpGet("nearby")]
         public async Task<IActionResult> Nearby(
@@ -124,7 +149,8 @@ namespace TheWanderLustWebAPI.Controllers
             [FromQuery] double lng,
             [FromQuery] int radius = 30000,
             [FromQuery] string type = "tourist_attraction",
-            [FromQuery] int limit = 10,
+            [FromQuery] int limit = DefaultNearbyLimit,
+            [FromQuery] bool all = false,
             CancellationToken cancellationToken = default)
         {
             if (lat == 0 && lng == 0)
@@ -132,11 +158,7 @@ namespace TheWanderLustWebAPI.Controllers
             if (!NearbyTypes.Contains(type))
                 return BadRequest("Unsupported place type.");
             radius = Math.Clamp(radius, 500, 50000);
-            limit = Math.Clamp(limit, 1, 20);
-
-            var cacheKey = $"nearby_{lat:F2}_{lng:F2}_{radius}_{type}_{limit}";
-            if (_cache.TryGetValue(cacheKey, out object cachedResult))
-                return Ok(cachedResult);
+            limit = Math.Clamp(limit, 1, MaxNearbyLimit);
 
             try
             {
@@ -151,7 +173,12 @@ namespace TheWanderLustWebAPI.Controllers
                 var results = new List<object>();
                 if (root.TryGetProperty("results", out var resultsArray))
                 {
-                    foreach (var place in resultsArray.EnumerateArray().Take(limit))
+                    static bool HasPhoto(System.Text.Json.JsonElement p) =>
+                        p.TryGetProperty("photos", out var list) && list.GetArrayLength() > 0;
+
+                    foreach (var place in resultsArray.EnumerateArray()
+                        .Where(p => type != "tourist_attraction" || IsSight(p))
+                        .OrderByDescending(HasPhoto))
                     {
                         var photoRef = "";
                         if (place.TryGetProperty("photos", out var photos) && photos.GetArrayLength() > 0)
@@ -180,8 +207,7 @@ namespace TheWanderLustWebAPI.Controllers
                     }
                 }
 
-                _cache.Set(cacheKey, results, TimeSpan.FromHours(2));
-                return Ok(results);
+                return Ok(all ? results : results.Take(limit));
             }
             catch (HttpRequestException)
             {
@@ -191,8 +217,8 @@ namespace TheWanderLustWebAPI.Controllers
 
         /// <summary>
         /// Get a place's main photo straight from its Google place id, so the
-        /// client needs no details lookup first. Cached on the server and sent
-        /// with Cache-Control so the phone can keep it too.
+        /// client needs no details lookup first. Not stored here or by the
+        /// client (no-store): Google's terms don't allow it.
         /// 404 when the place has no photo; 502 when Google can't be reached.
         /// </summary>
         [HttpGet("place-photo")]
@@ -204,18 +230,26 @@ namespace TheWanderLustWebAPI.Controllers
         {
             if (string.IsNullOrWhiteSpace(placeId) || placeId.Length > 512)
                 return BadRequest("placeId query parameter is required.");
+            if (_samplePhotos)
+                return SamplePhoto(placeId.Trim(), maxWidth);
 
             try
             {
-                var photo = await _placePhotos.GetPhotoAsync(placeId.Trim(), maxWidth, cancellationToken);
+                var photo = await _placePhotos.GetPhotoAsync(placeId.Trim(), cancellationToken);
                 if (photo == null)
                 {
                     Response.Headers.CacheControl = "no-store";
                     return NotFound();
                 }
 
-                // Matches the server cache lifetime (see PlacePhotoService).
-                Response.Headers.CacheControl = "public, max-age=86400";
+                Response.Headers.CacheControl = "no-store";
+                if (photo.Credit != null)
+                {
+                    // Shown with the photo. Escaped: headers are ASCII only.
+                    Response.Headers["X-Photo-Credit"] = Uri.EscapeDataString(photo.Credit.Name);
+                    if (photo.Credit.Url != null)
+                        Response.Headers["X-Photo-Credit-Url"] = Uri.EscapeDataString(photo.Credit.Url);
+                }
                 return File(photo.Bytes, photo.ContentType);
             }
             catch (HttpRequestException)
@@ -242,6 +276,8 @@ namespace TheWanderLustWebAPI.Controllers
             if (string.IsNullOrWhiteSpace(reference))
                 return BadRequest("Photo reference is required.");
             maxWidth = Math.Clamp(maxWidth, 50, 1600);
+            if (_samplePhotos)
+                return SamplePhoto(reference, maxWidth);
 
             try
             {
@@ -251,12 +287,21 @@ namespace TheWanderLustWebAPI.Controllers
 
                 var contentType = response.Content.Headers.ContentType?.MediaType ?? "image/jpeg";
                 var imageBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                Response.Headers.CacheControl = "no-store";
                 return File(imageBytes, contentType);
             }
             catch (HttpRequestException)
             {
                 return StatusCode(502, "Failed to retrieve photo from Google Places API.");
             }
+        }
+
+        // Local testing only. Not kept by the phone, so real photos return as
+        // soon as the switch is off.
+        private IActionResult SamplePhoto(string key, int maxWidth)
+        {
+            Response.Headers.CacheControl = "no-store";
+            return Redirect(SamplePhotos.UrlFor(key, Math.Clamp(maxWidth, 50, 1600)));
         }
 
         [HttpGet("places")]
@@ -269,12 +314,8 @@ namespace TheWanderLustWebAPI.Controllers
 
             try
             {
-                var cacheKey = $"destinations_category_{placeId}_{category.ToLowerInvariant()}";
-                var fromCache = _cache.TryGetValue(cacheKey, out _);
-
                 var result = await _placesService.SearchByCategory(placeId, category, cancellationToken);
 
-                Response.Headers["X-Data-Source"] = fromCache ? "cache" : "api";
                 return Ok(result);
             }
             catch (ArgumentException ex)
@@ -306,14 +347,8 @@ namespace TheWanderLustWebAPI.Controllers
                 if (biased)
                     return Ok(await _placesService.SearchThemeNearby(theme, lat.Value, lng.Value, near, cancellationToken));
 
-                var cacheKey = biased
-                    ? $"destinations_theme_{theme.ToLowerInvariant()}_{lat:F1}_{lng:F1}"
-                    : $"destinations_theme_{theme.ToLowerInvariant()}_global";
-                var fromCache = _cache.TryGetValue(cacheKey, out _);
-
                 var result = await _placesService.SearchByTheme(theme, lat, lng, cancellationToken);
 
-                Response.Headers["X-Data-Source"] = fromCache ? "cache" : "api";
                 return Ok(result);
             }
             catch (ArgumentException ex)
@@ -371,12 +406,8 @@ namespace TheWanderLustWebAPI.Controllers
 
             try
             {
-                var filterCacheKey = $"destinations_filter_{placeId}_{filter.ToLowerInvariant()}";
-                var fromCache = _cache.TryGetValue(filterCacheKey, out _);
-
                 var result = await _placesService.SearchByFilter(placeId, filter, cancellationToken);
 
-                Response.Headers["X-Data-Source"] = fromCache ? "cache" : "api";
                 return Ok(result);
             }
             catch (ArgumentException ex)
@@ -397,12 +428,8 @@ namespace TheWanderLustWebAPI.Controllers
 
             try
             {
-                var cacheKey = $"place_details_{placeId}";
-                var fromCache = _cache.TryGetValue(cacheKey, out _);
-
                 var result = await _placesService.GetPlaceDetails(placeId, cancellationToken);
 
-                Response.Headers["X-Data-Source"] = fromCache ? "cache" : "api";
                 return Ok(result);
             }
             catch (ArgumentException ex)

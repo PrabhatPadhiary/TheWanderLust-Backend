@@ -11,7 +11,10 @@ namespace TheWanderLustWebAPI.Services
         private readonly HttpClient _httpClient;
         private readonly GooglePlacesSettings _settings;
         private readonly IMemoryCache _cache;
-        private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(24);
+        // Google's terms don't allow keeping its results, so lists and details
+        // are fetched each time (the app holds them while it's open). Only what
+        // one visit needs between its own requests is held, for minutes.
+        private static readonly TimeSpan VisitDuration = TimeSpan.FromMinutes(5);
 
         public GooglePlacesService(HttpClient httpClient, IOptions<GooglePlacesSettings> options, IMemoryCache cache, IHttpContextAccessor httpContextAccessor)
         {
@@ -38,19 +41,12 @@ namespace TheWanderLustWebAPI.Services
             if (string.IsNullOrWhiteSpace(filter))
                 throw new ArgumentException("Filter cannot be null or empty.", nameof(filter));
 
-            var filterCacheKey = $"destinations_filter_{AreaCacheVersion}_{placeId}_{filter.ToLowerInvariant()}";
-            if (_cache.TryGetValue(filterCacheKey, out List<PlaceDto> cachedFilterResult))
-                return cachedFilterResult;
-
             var area = await ResolveDestinationAsync(placeId, cancellationToken);
             if (string.IsNullOrWhiteSpace(area?.Name))
                 return new List<PlaceDto>();
 
             var query = $"top {filter} in {area.Name}";
-            var results = await TextSearchPlaces(query, cancellationToken, area: area);
-
-            _cache.Set(filterCacheKey, results, CacheDuration);
-            return results;
+            return await TextSearchPlaces(query, cancellationToken, area: area);
         }
 
         // Supported categories: restaurants | stays | attractions | activities
@@ -70,19 +66,12 @@ namespace TheWanderLustWebAPI.Services
             if (!CategoryQueryMap.TryGetValue(category?.Trim() ?? "", out var queryTemplate))
                 throw new ArgumentException($"Invalid category '{category}'. Valid values: restaurants, stays, attractions, activities.");
 
-            var cacheKey = $"destinations_category_{AreaCacheVersion}_{placeId}_{category.ToLowerInvariant()}";
-            if (_cache.TryGetValue(cacheKey, out List<PlaceDto> cached))
-                return cached;
-
             var area = await ResolveDestinationAsync(placeId, cancellationToken);
             if (string.IsNullOrWhiteSpace(area?.Name))
                 return new List<PlaceDto>();
 
             var query = string.Format(queryTemplate, area.Name);
-            var results = await TextSearchPlaces(query, cancellationToken, area: area);
-
-            _cache.Set(cacheKey, results, CacheDuration);
-            return results;
+            return await TextSearchPlaces(query, cancellationToken, area: area);
         }
 
         // ── Keeping a destination's lists inside the destination ──
@@ -120,7 +109,7 @@ namespace TheWanderLustWebAPI.Services
                 viewport?.Southwest?.Lat, viewport?.Southwest?.Lng,
                 viewport?.Northeast?.Lat, viewport?.Northeast?.Lng);
 
-            _cache.Set(cacheKey, area, CacheDuration);
+            _cache.Set(cacheKey, area, VisitDuration);
             return area;
         }
 
@@ -250,10 +239,6 @@ namespace TheWanderLustWebAPI.Services
                 : near.Trim();
             if (place.Length > 80) place = place[..80];
 
-            var cacheKey = $"destinations_theme_near_{theme.ToLowerInvariant()}_{lat:F1}_{lng:F1}";
-            if (_cache.TryGetValue(cacheKey, out List<PlaceDto> cached))
-                return cached;
-
             // No location bias: it pulls in small local matches; "from <city>"
             // in the query already anchors the search.
             var query = Uri.EscapeDataString(string.Format(cfg.Query, place));
@@ -296,7 +281,6 @@ namespace TheWanderLustWebAPI.Services
             var within = ordered.Where(p => p.DistanceKm <= cfg.MaxKm).Take(12).ToList();
             var results = within.Count > 0 ? within : ordered.Take(3).ToList();
 
-            _cache.Set(cacheKey, results, CacheDuration);
             return results;
         }
 
@@ -317,17 +301,7 @@ namespace TheWanderLustWebAPI.Services
                 throw new ArgumentException($"Invalid theme '{theme}'. Valid values: {string.Join(", ", ThemeQueryMap.Keys)}.");
 
             var hasBias = lat.HasValue && lng.HasValue && !(lat == 0 && lng == 0);
-            // Separate cache entries for global vs. location-biased results.
-            var cacheKey = hasBias
-                ? $"destinations_theme_{theme.ToLowerInvariant()}_{lat:F1}_{lng:F1}"
-                : $"destinations_theme_{theme.ToLowerInvariant()}_global";
-            if (_cache.TryGetValue(cacheKey, out List<PlaceDto> cached))
-                return cached;
-
-            var results = await TextSearchPlaces(query, cancellationToken, hasBias ? lat : null, hasBias ? lng : null);
-
-            _cache.Set(cacheKey, results, CacheDuration);
-            return results;
+            return await TextSearchPlaces(query, cancellationToken, hasBias ? lat : null, hasBias ? lng : null);
         }
 
         private async Task<List<PlaceDto>> TextSearchPlaces(string query, CancellationToken cancellationToken, double? lat = null, double? lng = null, DestinationArea area = null)
@@ -372,6 +346,12 @@ namespace TheWanderLustWebAPI.Services
         private static double PlaceScore(GoogleTextSearchResult r) =>
             (r.Rating ?? 0) * Math.Log10((r.UserRatingsTotal ?? 0) + 1);
 
+        private PhotoDto ToPhotoDto(GooglePhoto p)
+        {
+            var credit = PhotoCredit.From(p.HtmlAttributions);
+            return new PhotoDto { Url = PhotoLink(p.PhotoReference), CreditName = credit?.Name, CreditUrl = credit?.Url };
+        }
+
         private PlaceDto ToPlaceDto(GoogleTextSearchResult r) => new PlaceDto
         {
             PlaceId = r.PlaceId,
@@ -388,10 +368,7 @@ namespace TheWanderLustWebAPI.Services
                     Longitude = r.Geometry.Location.Lng
                 }
                 : null,
-            Photos = r.Photos?.Take(1).Select(p => new PhotoDto
-            {
-                Url = PhotoLink(p.PhotoReference)
-            }).ToList() ?? new List<PhotoDto>()
+            Photos = r.Photos?.Take(1).Select(ToPhotoDto).ToList() ?? new List<PhotoDto>()
         };
 
         // ── Paged search inside a destination ("See all", "Search in X") ──
@@ -431,10 +408,6 @@ namespace TheWanderLustWebAPI.Services
                 throw new ArgumentException("Give a query, a filter or a category (restaurants, stays, attractions, activities).");
 
             var key = $"destinations_paged_{AreaCacheVersion}_{placeId}_{text.ToLowerInvariant()}";
-            // Raw Google pages are shared (same text); filtered pages are not.
-            var pageKey = scope == null ? key : $"{key}_in_{scope}";
-            if (_cache.TryGetValue($"{pageKey}_p{page}", out PagedPlacesDto cachedPage))
-                return cachedPage;
 
             var response = await FetchTextSearchPage(text, key, page, area, cancellationToken);
             var result = new PagedPlacesDto
@@ -452,7 +425,6 @@ namespace TheWanderLustWebAPI.Services
                 HasMore = page < MaxPages - 1 && !string.IsNullOrEmpty(response?.NextPageToken),
             };
 
-            _cache.Set($"{pageKey}_p{page}", result, CacheDuration);
             if (!string.IsNullOrEmpty(response?.NextPageToken))
                 _cache.Set($"{key}_t{page + 1}", response.NextPageToken, PageTokenLifetime);
             return result;
@@ -557,32 +529,21 @@ namespace TheWanderLustWebAPI.Services
             if (string.IsNullOrWhiteSpace(placeId))
                 throw new ArgumentException("Place ID cannot be null or empty.", nameof(placeId));
 
-            var cacheKey = $"place_details_{placeId}";
-            if (_cache.TryGetValue(cacheKey, out PlaceDetailsDto cachedDetails))
-                return cachedDetails;
-
             // reservable is an Atmosphere field like rating and reviews (already
             // requested), so it adds no cost.
-            var fields = "place_id,name,formatted_address,formatted_phone_number,website,rating,user_ratings_total,price_level,geometry,photos,reviews,opening_hours,reservable";
+            var fields = "place_id,name,formatted_address,formatted_phone_number,website,rating,user_ratings_total,price_level,geometry,photos,reviews,opening_hours,reservable,url";
             var url = $"{_settings.BaseUrl}/details/json?place_id={placeId}&fields={fields}&language=en&key={_settings.ApiKey}";
 
             var response = await _httpClient.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var content = await response.Content.ReadFromJsonAsync<GooglePlaceDetailsResponse>(cancellationToken: cancellationToken);
-            var dto = MapToPlaceDetailsDto(content);
-
-            _cache.Set(cacheKey, dto, CacheDuration);
-            return dto;
+            return MapToPlaceDetailsDto(content);
         }
 
         public async Task<string> GetPlaceCity(string placeId, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(placeId)) return "";
-
-            var cacheKey = $"place_city_{placeId}";
-            if (_cache.TryGetValue(cacheKey, out string cachedCity))
-                return cachedCity;
 
             try
             {
@@ -592,16 +553,35 @@ namespace TheWanderLustWebAPI.Services
                 if (!response.IsSuccessStatusCode) return null;
 
                 var content = await response.Content.ReadFromJsonAsync<GoogleAddressResponse>(cancellationToken: cancellationToken);
-                string city;
-                if (content?.Status == "OK")
-                    city = CityFrom(content.Result?.AddressComponents);
-                else if (content?.Status is "NOT_FOUND" or "INVALID_REQUEST")
-                    city = ""; // the place is gone; don't keep asking
-                else
-                    return null; // quota / server trouble: try again later
+                return content?.Status switch
+                {
+                    "OK" => CityFrom(content.Result?.AddressComponents),
+                    "NOT_FOUND" or "INVALID_REQUEST" => "", // the place is gone; don't keep asking
+                    _ => null, // quota / server trouble: try again later
+                };
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+        }
 
-                _cache.Set(cacheKey, city, TimeSpan.FromDays(30));
-                return city;
+        public async Task<FoundCoordinates> GetPlaceCoordinates(string placeId, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var url = $"{_settings.BaseUrl}/details/json?place_id={Uri.EscapeDataString(placeId)}&fields=geometry&key={_settings.ApiKey}";
+                var response = await _httpClient.GetAsync(url, cancellationToken);
+                if (!response.IsSuccessStatusCode) return null;
+
+                var content = await response.Content.ReadFromJsonAsync<GooglePlacesApiResponse>(cancellationToken: cancellationToken);
+                var location = content?.Result?.Geometry?.Location;
+                return content?.Status switch
+                {
+                    "OK" => new FoundCoordinates(location?.Lat, location?.Lng),
+                    "NOT_FOUND" or "INVALID_REQUEST" => new FoundCoordinates(null, null),
+                    _ => null,
+                };
             }
             catch (Exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -632,6 +612,10 @@ namespace TheWanderLustWebAPI.Services
             return "";
         }
 
+        // Photos per place page. Google gives up to 10, but each one the app or
+        // website loads is a paid request.
+        private const int MaxDetailPhotos = 3;
+
         private PlaceDetailsDto MapToPlaceDetailsDto(GooglePlaceDetailsResponse response)
         {
             var result = response?.Result;
@@ -645,6 +629,7 @@ namespace TheWanderLustWebAPI.Services
                 FormattedAddress = result.FormattedAddress,
                 FormattedPhoneNumber = result.FormattedPhoneNumber,
                 Website = result.Website,
+                GoogleMapsUrl = result.Url,
                 Reservable = result.Reservable,
                 Rating = result.Rating,
                 UserRatingsTotal = result.UserRatingsTotal,
@@ -656,13 +641,11 @@ namespace TheWanderLustWebAPI.Services
                         Longitude = result.Geometry.Location.Lng
                     }
                     : null,
-                Photos = result.Photos?.Take(10).Select(p => new PhotoDto
-                {
-                    Url = PhotoLink(p.PhotoReference)
-                }).ToList() ?? new List<PhotoDto>(),
+                Photos = result.Photos?.Take(MaxDetailPhotos).Select(ToPhotoDto).ToList() ?? new List<PhotoDto>(),
                 Reviews = result.Reviews?.Select(r => new ReviewDto
                 {
                     AuthorName = r.AuthorName,
+                    AuthorUrl = r.AuthorUrl,
                     ProfilePhotoUrl = r.ProfilePhotoUrl,
                     Rating = r.Rating,
                     Text = r.Text,
