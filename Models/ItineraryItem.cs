@@ -17,6 +17,11 @@ namespace TheWanderLustWebAPI.Models
         public string? Slot { get; set; }
         /// <summary>Order within the day's slot (lowest first).</summary>
         public int SortOrder { get; set; }
+        /// <summary>
+        /// "checkin" / "checkout": made from a stay's nights (StayItinerary) and
+        /// kept in step with them; null for everything else.
+        /// </summary>
+        public string? StayRole { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Navigation properties

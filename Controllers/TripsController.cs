@@ -226,12 +226,19 @@ namespace TheWanderLustWebAPI.Controllers
                         p.Id,
                         p.PlaceId,
                         p.PlaceName,
-                        PhotoUrl = PlacePhotoLinks.ForPlace(Request, p.PlaceId),
+                        PhotoUrl = p.IsCustom ? null : PlacePhotoLinks.ForPlace(Request, p.PlaceId),
                         p.Category,
                         p.Latitude,
                         p.Longitude,
                         p.Notes,
-                        p.CreatedAt
+                        p.CreatedAt,
+                        p.IsCustom,
+                        p.CheckIn,
+                        p.CheckOut,
+                        p.CheckInTime,
+                        p.CheckOutTime,
+                        p.BookingUrl,
+                        p.ConfirmationCode
                     })
                 }),
                 Members = trip.Members.Select(m => new

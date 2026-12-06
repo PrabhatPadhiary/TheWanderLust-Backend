@@ -43,10 +43,18 @@ namespace TheWanderLustWebAPI.Controllers
                     p.Id,
                     p.PlaceId,
                     p.PlaceName,
-                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, p.PlaceId),
+                    // A stay made by hand is an address: no photo.
+                    PhotoUrl = p.IsCustom ? null : PlacePhotoLinks.ForPlace(Request, p.PlaceId),
                     p.Category,
                     p.Notes,
-                    p.CreatedAt
+                    p.CreatedAt,
+                    p.IsCustom,
+                    p.CheckIn,
+                    p.CheckOut,
+                    p.CheckInTime,
+                    p.CheckOutTime,
+                    p.BookingUrl,
+                    p.ConfirmationCode
                 })
                 .ToListAsync();
 
@@ -56,11 +64,24 @@ namespace TheWanderLustWebAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> Add(Guid tripId, Guid destinationId, [FromBody] CreateTripPlaceDto dto)
         {
-            if (string.IsNullOrWhiteSpace(dto?.PlaceId))
+            if (dto == null)
+                return BadRequest("A place is required.");
+            // A stay made by hand (an Airbnb) needs a name; its address is optional.
+            if (dto.IsCustom)
+            {
+                dto.Category = "stay";
+                dto.PlaceId = dto.PlaceId?.Trim() ?? "";
+                if (string.IsNullOrWhiteSpace(dto.PlaceName))
+                    return BadRequest("Give the stay a name.");
+            }
+            else if (string.IsNullOrWhiteSpace(dto.PlaceId))
                 return BadRequest("PlaceId is required.");
 
             if (string.IsNullOrWhiteSpace(dto.Category))
                 return BadRequest("Category is required (food | stay | activity).");
+            var stayError = StayError(dto.CheckIn, dto.CheckOut, dto.BookingUrl);
+            if (stayError != null)
+                return BadRequest(stayError);
 
             var userId = await GetCurrentUserId();
             if (userId == null)
@@ -75,7 +96,7 @@ namespace TheWanderLustWebAPI.Controllers
             if (!await DestinationExistsAsync(tripId, destinationId))
                 return NotFound("Destination not found.");
 
-            var alreadyAdded = await _dbContext.TripPlaces
+            var alreadyAdded = !dto.IsCustom && await _dbContext.TripPlaces
                 .AnyAsync(p => p.TripDestinationId == destinationId && p.PlaceId == dto.PlaceId);
 
             if (alreadyAdded)
@@ -86,18 +107,22 @@ namespace TheWanderLustWebAPI.Controllers
                 Id = Guid.NewGuid(),
                 TripDestinationId = destinationId,
                 PlaceId = dto.PlaceId,
-                PlaceName = dto.PlaceName,
+                PlaceName = Clip(dto.PlaceName, 200)!,
                 Category = dto.Category,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
                 Notes = dto.Notes,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                IsCustom = dto.IsCustom,
             };
+            ApplyStay(place, dto.CheckIn, dto.CheckOut, dto.CheckInTime, dto.CheckOutTime,
+                dto.BookingUrl, dto.ConfirmationCode);
 
             _dbContext.TripPlaces.Add(place);
+            await StayItinerary.SyncAsync(_dbContext, place, tripId);
             await _dbContext.SaveChangesAsync();
 
-            return Ok(new { place.Id, place.PlaceId, place.PlaceName, place.Category });
+            return Ok(StayResult(place));
         }
 
         public class SetTripPlaceCategoryDto
@@ -137,6 +162,114 @@ namespace TheWanderLustWebAPI.Controllers
 
             return Ok(new { place.Id, place.PlaceId, place.PlaceName, place.Category });
         }
+
+        /// <summary>
+        /// A stay's nights, check-in/out times and booking (all at once; what's
+        /// left out is cleared). Its "Check in" / "Check out" itinerary entries
+        /// follow. Name and address change only on stays made by hand.
+        /// Owners and editors.
+        /// </summary>
+        [HttpPut("/api/trip-places/{id}/stay")]
+        public async Task<IActionResult> UpdateStay(Guid id, [FromBody] UpdateStayDto dto)
+        {
+            if (dto == null)
+                return BadRequest("Nothing to save.");
+            var stayError = StayError(dto.CheckIn, dto.CheckOut, dto.BookingUrl);
+            if (stayError != null)
+                return BadRequest(stayError);
+
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var place = await _dbContext.TripPlaces
+                .Include(p => p.TripDestination)
+                .FirstOrDefaultAsync(p => p.Id == id);
+            if (place == null)
+                return NotFound("Place not found.");
+
+            var tripId = place.TripDestination.TripId;
+            var role = await GetMemberRole(tripId, userId.Value);
+            if (role == null)
+                return NotFound("Place not found.");
+            if (role != "owner" && role != "member")
+                return Forbid();
+
+            if (place.IsCustom)
+            {
+                if (string.IsNullOrWhiteSpace(dto.PlaceName))
+                    return BadRequest("Give the stay a name.");
+                place.PlaceName = Clip(dto.PlaceName, 200)!;
+                var newPlaceId = dto.PlaceId?.Trim() ?? "";
+                if (newPlaceId != place.PlaceId)
+                {
+                    // New address: its coordinates are looked up again.
+                    place.PlaceId = newPlaceId;
+                    place.Latitude = null;
+                    place.Longitude = null;
+                    place.CoordinatesAt = null;
+                }
+            }
+            place.Category = "stay";
+            place.Notes = Clip(dto.Notes, 1000);
+            ApplyStay(place, dto.CheckIn, dto.CheckOut, dto.CheckInTime, dto.CheckOutTime,
+                dto.BookingUrl, dto.ConfirmationCode);
+
+            await StayItinerary.SyncAsync(_dbContext, place, tripId);
+            await _dbContext.SaveChangesAsync();
+
+            return Ok(StayResult(place));
+        }
+
+        private static string? Clip(string? value, int max)
+        {
+            var v = value?.Trim();
+            if (string.IsNullOrEmpty(v)) return null;
+            return v.Length > max ? v[..max] : v;
+        }
+
+        private static string? StayError(DateTime? checkIn, DateTime? checkOut, string? bookingUrl)
+        {
+            if ((checkIn == null) != (checkOut == null))
+                return "Pick both the check-in and check-out days.";
+            if (checkIn != null && checkOut!.Value.Date <= checkIn.Value.Date)
+                return "Check-out has to be after check-in.";
+            if (checkIn != null && (checkOut!.Value.Date - checkIn.Value.Date).TotalDays > 90)
+                return "A stay can be at most 90 nights.";
+            var url = bookingUrl?.Trim();
+            if (!string.IsNullOrEmpty(url)
+                && !(Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http")))
+                return "The booking link should start with https://";
+            return null;
+        }
+
+        private static void ApplyStay(TripPlace place, DateTime? checkIn, DateTime? checkOut,
+            string? checkInTime, string? checkOutTime, string? bookingUrl, string? confirmationCode)
+        {
+            place.CheckIn = StayItinerary.Day(checkIn);
+            place.CheckOut = StayItinerary.Day(checkOut);
+            place.CheckInTime = StayItinerary.CleanTime(checkInTime);
+            place.CheckOutTime = StayItinerary.CleanTime(checkOutTime);
+            place.BookingUrl = Clip(bookingUrl, 1000);
+            place.ConfirmationCode = Clip(confirmationCode, 100);
+        }
+
+        private object StayResult(TripPlace place) => new
+        {
+            place.Id,
+            place.PlaceId,
+            place.PlaceName,
+            place.Category,
+            place.Notes,
+            place.IsCustom,
+            place.CheckIn,
+            place.CheckOut,
+            place.CheckInTime,
+            place.CheckOutTime,
+            place.BookingUrl,
+            place.ConfirmationCode,
+            PhotoUrl = place.IsCustom ? null : PlacePhotoLinks.ForPlace(Request, place.PlaceId),
+        };
 
         [HttpDelete("/api/trip-places/{id}")]
         public async Task<IActionResult> Remove(Guid id)

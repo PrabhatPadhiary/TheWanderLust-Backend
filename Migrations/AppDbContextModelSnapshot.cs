@@ -200,6 +200,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("StartTime")
                         .HasColumnType("text");
 
+                    b.Property<string>("StayRole")
+                        .HasColumnType("text");
+
                     b.Property<string>("Title")
                         .HasColumnType("text");
 
@@ -822,7 +825,25 @@ namespace TheWanderLustWebAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BookingUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("Category")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CheckIn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CheckInTime")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CheckOut")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CheckOutTime")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ConfirmationCode")
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("CoordinatesAt")
@@ -830,6 +851,9 @@ namespace TheWanderLustWebAPI.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCustom")
+                        .HasColumnType("boolean");
 
                     b.Property<double?>("Latitude")
                         .HasColumnType("double precision");

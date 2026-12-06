@@ -60,6 +60,7 @@ namespace TheWanderLustWebAPI.Controllers
                     i.Notes,
                     i.Slot,
                     i.SortOrder,
+                    i.StayRole,
                     i.CreatedAt
                 })
                 .ToListAsync();
@@ -136,6 +137,7 @@ namespace TheWanderLustWebAPI.Controllers
                 item.Notes,
                 item.Slot,
                 item.SortOrder,
+                item.StayRole,
                 item.CreatedAt
             });
         }
@@ -228,6 +230,7 @@ namespace TheWanderLustWebAPI.Controllers
                 item.Notes,
                 item.Slot,
                 item.SortOrder,
+                item.StayRole,
                 item.CreatedAt
             });
         }
@@ -292,6 +295,7 @@ namespace TheWanderLustWebAPI.Controllers
                 item.Notes,
                 item.Slot,
                 item.SortOrder,
+                item.StayRole,
                 item.CreatedAt
             }));
         }
