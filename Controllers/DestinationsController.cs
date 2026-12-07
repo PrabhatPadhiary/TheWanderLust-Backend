@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using System.Text.Json.Serialization;
 using TheWanderLustWebAPI.Services;
 using TheWanderLustWebAPI.Settings;
 
@@ -17,27 +16,22 @@ namespace TheWanderLustWebAPI.Controllers
     {
         private readonly IGooglePlacesService _placesService;
         private readonly PlacePhotoService _placePhotos;
-        private readonly HttpClient _httpClient;
-        private readonly string _apiKey;
+        private readonly GooglePlacesClient _places;
         private readonly bool _samplePhotos;
 
         public DestinationsController(
             IGooglePlacesService placesService,
             PlacePhotoService placePhotos,
-            IHttpClientFactory httpClientFactory,
+            GooglePlacesClient places,
             IOptions<GooglePlacesSettings> placesSettings,
             IWebHostEnvironment environment)
         {
             _placesService = placesService;
             _placePhotos = placePhotos;
-            _httpClient = httpClientFactory.CreateClient();
-            _apiKey = placesSettings.Value.ApiKey;
+            _places = places;
             _samplePhotos = environment.IsDevelopment() && placesSettings.Value.UseSamplePhotos;
         }
 
-        /// <summary>
-        /// Autocomplete search for destinations. Proxies Google Places Autocomplete API.
-        /// </summary>
         /// <summary>
         /// Place autocomplete. By default only regions (cities, areas, countries);
         /// scope=all also returns specific places such as restaurants, hotels and
@@ -65,33 +59,17 @@ namespace TheWanderLustWebAPI.Controllers
 
             try
             {
-                var typesFilter = allPlaces ? "" : "&types=(regions)";
-                var areaFilter = near
-                    ? FormattableString.Invariant($"&location={lat!.Value},{lng!.Value}&radius={radiusMetres}&strictbounds=true")
-                    : "";
-                var url = $"https://maps.googleapis.com/maps/api/place/autocomplete/json?input={Uri.EscapeDataString(query)}{typesFilter}{areaFilter}&key={_apiKey}";
-                var response = await _httpClient.GetAsync(url, cancellationToken);
-                response.EnsureSuccessStatusCode();
+                var within = near ? new MapCircle(lat!.Value, lng!.Value, radiusMetres) : null;
+                var predictions = await _places.AutocompleteAsync(query, !allPlaces, within, cancellationToken);
 
-                var data = await response.Content.ReadFromJsonAsync<GoogleAutocompleteResponse>(cancellationToken: cancellationToken);
-
-                object results;
-                var predictions = data?.Predictions;
-                if (predictions != null)
+                var results = predictions.Select(p => new
                 {
-                    results = predictions.Select(p => new
-                    {
-                        placeId = p.PlaceId,
-                        name = p.StructuredFormatting?.MainText ?? p.Description,
-                        description = p.Description,
-                        secondary = p.StructuredFormatting?.SecondaryText ?? "",
-                        types = p.Types ?? new List<string>()
-                    }).ToList();
-                }
-                else
-                {
-                    results = new List<object>();
-                }
+                    placeId = p.PlaceId,
+                    name = p.StructuredFormat?.MainText?.Text ?? p.Text?.Text,
+                    description = p.Text?.Text,
+                    secondary = p.StructuredFormat?.SecondaryText?.Text ?? "",
+                    types = p.Types ?? new List<string>()
+                }).ToList();
 
                 return Ok(results);
             }
@@ -105,6 +83,9 @@ namespace TheWanderLustWebAPI.Controllers
         // and every photo is a paid Google request, so keep this small.
         private const int DefaultNearbyLimit = 5;
         private const int MaxNearbyLimit = 10; // older apps ask for 20 and show them all at once
+
+        // What the "Near you" list shows (Places API New field mask).
+        private const string NearbyFields = "id,displayName,shortFormattedAddress,rating,userRatingCount,currentOpeningHours,location,photos,types";
 
         // Google place types the "Near you" list can ask for.
         private static readonly HashSet<string> NearbyTypes = new(StringComparer.Ordinal)
@@ -127,10 +108,10 @@ namespace TheWanderLustWebAPI.Controllers
             "place_of_worship", "hindu_temple", "church", "mosque", "synagogue", "stadium",
         };
 
-        private static bool IsSight(System.Text.Json.JsonElement place)
+        private static bool IsSight(NewPlace place)
         {
-            if (!place.TryGetProperty("types", out var list)) return true;
-            var types = list.EnumerateArray().Select(t => t.GetString() ?? "").ToList();
+            var types = place.Types;
+            if (types == null) return true;
             if (types.Contains("lodging")) return false;
             return types.Any(RealSights.Contains) || !types.Any(NotSights.Contains);
         }
@@ -162,50 +143,28 @@ namespace TheWanderLustWebAPI.Controllers
 
             try
             {
-                var url = $"https://maps.googleapis.com/maps/api/place/nearbysearch/json?location={lat},{lng}&radius={radius}&type={type}&key={_apiKey}";
-                var response = await _httpClient.GetAsync(url, cancellationToken);
-                response.EnsureSuccessStatusCode();
+                var places = await _places.SearchNearbyAsync(
+                    type, new MapCircle(lat, lng, radius), NearbyFields, cancellationToken);
 
-                var rawJson = await response.Content.ReadAsStringAsync(cancellationToken);
-                var doc = System.Text.Json.JsonDocument.Parse(rawJson);
-                var root = doc.RootElement;
+                static bool HasPhoto(NewPlace p) => p.Photos?.Any(ph => GooglePlacesClient.IsPhotoName(ph.Name)) == true;
 
-                var results = new List<object>();
-                if (root.TryGetProperty("results", out var resultsArray))
-                {
-                    static bool HasPhoto(System.Text.Json.JsonElement p) =>
-                        p.TryGetProperty("photos", out var list) && list.GetArrayLength() > 0;
-
-                    foreach (var place in resultsArray.EnumerateArray()
-                        .Where(p => type != "tourist_attraction" || IsSight(p))
-                        .OrderByDescending(HasPhoto))
+                var results = places
+                    .Where(p => !string.IsNullOrEmpty(p.Id))
+                    .Where(p => type != "tourist_attraction" || IsSight(p))
+                    .OrderByDescending(HasPhoto)
+                    .Select(p => new
                     {
-                        var photoRef = "";
-                        if (place.TryGetProperty("photos", out var photos) && photos.GetArrayLength() > 0)
-                            photoRef = photos[0].GetProperty("photo_reference").GetString();
-
-                        double placeLat = 0, placeLng = 0;
-                        if (place.TryGetProperty("geometry", out var geo) && geo.TryGetProperty("location", out var loc))
-                        {
-                            placeLat = loc.GetProperty("lat").GetDouble();
-                            placeLng = loc.GetProperty("lng").GetDouble();
-                        }
-
-                        results.Add(new
-                        {
-                            placeId = place.GetProperty("place_id").GetString(),
-                            name = place.GetProperty("name").GetString(),
-                            vicinity = place.TryGetProperty("vicinity", out var v) ? v.GetString() : "",
-                            rating = place.TryGetProperty("rating", out var r) ? r.GetDouble() : 0,
-                            userRatingsTotal = place.TryGetProperty("user_ratings_total", out var urt) ? urt.GetInt32() : 0,
-                            openNow = place.TryGetProperty("opening_hours", out var oh) && oh.TryGetProperty("open_now", out var on)
-                                ? on.GetBoolean() : (bool?)null,
-                            photoReference = photoRef,
-                            lat = placeLat,
-                            lng = placeLng
-                        });
-                    }
-                }
+                        placeId = p.Id,
+                        name = p.Name,
+                        vicinity = p.ShortFormattedAddress ?? p.FormattedAddress ?? "",
+                        rating = p.Rating ?? 0,
+                        userRatingsTotal = p.UserRatingCount ?? 0,
+                        openNow = p.CurrentOpeningHours?.OpenNow,
+                        photoReference = p.Photos?.FirstOrDefault(ph => GooglePlacesClient.IsPhotoName(ph.Name))?.Name ?? "",
+                        lat = p.Location?.Latitude ?? 0,
+                        lng = p.Location?.Longitude ?? 0
+                    })
+                    .ToList();
 
                 return Ok(all ? results : results.Take(limit));
             }
@@ -260,7 +219,10 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         /// <summary>
-        /// Get a place photo by reference. Proxies Google Places Photo API.
+        /// Get a place photo by its Google photo name (places/…/photos/…), as
+        /// handed out in photo links and the nearby list. Always 800 wide: Google
+        /// charges for each size. Old legacy references get 404 (the app shows
+        /// its placeholder and has a fresh link next time).
         /// </summary>
         [HttpGet("photo")]
         [EnableRateLimiting(RateLimits.Photos)]
@@ -279,16 +241,11 @@ namespace TheWanderLustWebAPI.Controllers
             if (_samplePhotos)
                 return SamplePhoto(reference, maxWidth);
 
+            Response.Headers.CacheControl = "no-store";
             try
             {
-                var url = $"https://maps.googleapis.com/maps/api/place/photo?maxwidth={maxWidth}&photo_reference={Uri.EscapeDataString(reference)}&key={_apiKey}";
-                var response = await _httpClient.GetAsync(url, cancellationToken);
-                response.EnsureSuccessStatusCode();
-
-                var contentType = response.Content.Headers.ContentType?.MediaType ?? "image/jpeg";
-                var imageBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-                Response.Headers.CacheControl = "no-store";
-                return File(imageBytes, contentType);
+                var photo = await _places.DownloadPhotoAsync(reference.Trim(), cancellationToken);
+                return photo == null ? NotFound() : File(photo.Bytes, photo.ContentType);
             }
             catch (HttpRequestException)
             {
@@ -441,91 +398,5 @@ namespace TheWanderLustWebAPI.Controllers
                 return StatusCode(502, "Failed to retrieve data from Google Places API.");
             }
         }
-    }
-
-    // Models for Google Places Autocomplete response
-    public class GoogleAutocompleteResponse
-    {
-        [JsonPropertyName("predictions")]
-        public List<AutocompletePrediction> Predictions { get; set; }
-
-        [JsonPropertyName("status")]
-        public string Status { get; set; }
-    }
-
-    public class AutocompletePrediction
-    {
-        [JsonPropertyName("place_id")]
-        public string PlaceId { get; set; }
-
-        [JsonPropertyName("description")]
-        public string Description { get; set; }
-
-        [JsonPropertyName("structured_formatting")]
-        public StructuredFormatting StructuredFormatting { get; set; }
-
-        [JsonPropertyName("types")]
-        public List<string>? Types { get; set; }
-    }
-
-    public class StructuredFormatting
-    {
-        [JsonPropertyName("main_text")]
-        public string MainText { get; set; }
-
-        [JsonPropertyName("secondary_text")]
-        public string SecondaryText { get; set; }
-    }
-
-    // Models for Google Places Nearby Search response
-    public class GoogleNearbyResponse
-    {
-        [JsonPropertyName("results")]
-        public List<NearbyPlace> Results { get; set; }
-
-        [JsonPropertyName("status")]
-        public string Status { get; set; }
-    }
-
-    public class NearbyPlace
-    {
-        [JsonPropertyName("place_id")]
-        public string PlaceId { get; set; }
-
-        [JsonPropertyName("name")]
-        public string Name { get; set; }
-
-        [JsonPropertyName("vicinity")]
-        public string Vicinity { get; set; }
-
-        [JsonPropertyName("rating")]
-        public double? Rating { get; set; }
-
-        [JsonPropertyName("geometry")]
-        public NearbyGeometry Geometry { get; set; }
-
-        [JsonPropertyName("photos")]
-        public List<NearbyPhoto> Photos { get; set; }
-    }
-
-    public class NearbyGeometry
-    {
-        [JsonPropertyName("location")]
-        public NearbyLatLng Location { get; set; }
-    }
-
-    public class NearbyLatLng
-    {
-        [JsonPropertyName("lat")]
-        public double Lat { get; set; }
-
-        [JsonPropertyName("lng")]
-        public double Lng { get; set; }
-    }
-
-    public class NearbyPhoto
-    {
-        [JsonPropertyName("photo_reference")]
-        public string PhotoReference { get; set; }
     }
 }

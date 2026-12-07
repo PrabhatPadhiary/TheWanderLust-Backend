@@ -48,12 +48,14 @@ builder.Services.Configure<GooglePlacesSettings>(
     builder.Configuration.GetSection("GooglePlaces"));
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddHttpClient<IGooglePlacesService, GooglePlacesService>();
+// Google Places API (New): the one client every Places call goes through.
+builder.Services.AddHttpClient(GooglePlacesClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<GooglePlacesClient>();
+builder.Services.AddTransient<IGooglePlacesService, GooglePlacesService>();
 // Weather on the itinerary's day card: cached, few calls (see WeatherService).
 builder.Services.Configure<GoogleWeatherSettings>(builder.Configuration.GetSection("GoogleWeather"));
 builder.Services.AddHttpClient<WeatherService>(c => c.Timeout = TimeSpan.FromSeconds(10));
 // Place id -> main photo, never stored (see PlacePhotoService).
-builder.Services.AddHttpClient(nameof(PlacePhotoService));
 builder.Services.AddSingleton<PlacePhotoService>();
 
 // Viator tours and tickets (affiliate): see ViatorService.
