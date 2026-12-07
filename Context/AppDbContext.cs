@@ -37,6 +37,7 @@ namespace TheWanderLustWebAPI.Context
         public DbSet<TripPoll> TripPolls { get; set; }
         public DbSet<TripPollOption> TripPollOptions { get; set; }
         public DbSet<TripPollVote> TripPollVotes { get; set; }
+        public DbSet<AccountDeletionFeedback> AccountDeletionFeedback { get; set; }
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
@@ -275,6 +276,13 @@ namespace TheWanderLustWebAPI.Context
 
             // Push notifications: phones per user, and trip changes waiting to
             // be grouped and sent. Both go with their user / trip.
+            modelBuilder.Entity<AccountDeletionFeedback>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Reason).HasMaxLength(40);
+                entity.Property(e => e.Note).HasMaxLength(500);
+            });
+
             modelBuilder.Entity<PushToken>(entity =>
             {
                 entity.HasKey(e => e.Id);

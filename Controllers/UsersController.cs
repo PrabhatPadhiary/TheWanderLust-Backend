@@ -508,9 +508,13 @@ namespace TheWanderLustWebAPI.Controllers
         /// All database changes happen in one transaction. Afterwards the
         /// Firebase login and the user's journal photos (Cloudinary) are
         /// deleted; failures there are logged and reported, not rolled back.
+        ///
+        /// The body may say why they're leaving ({ reason, note }, both
+        /// optional). It's saved on its own, with nothing that identifies them.
         /// </summary>
         [HttpDelete("me")]
-        public async Task<IActionResult> DeleteMe()
+        public async Task<IActionResult> DeleteMe(
+            [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] DeleteAccountDto? request)
         {
             var user = await GetCurrentUser();
             if (user == null)
@@ -582,6 +586,18 @@ namespace TheWanderLustWebAPI.Controllers
                     _dbContext.JournalLikes.Where(l => l.UserId == userId));
                 _dbContext.JournalComments.RemoveRange(
                     _dbContext.JournalComments.Where(c => c.UserId == userId));
+
+                // Why they're leaving, if they said (a reason the app offers).
+                var reason = request?.Reason?.Trim();
+                if (!string.IsNullOrEmpty(reason) && AccountDeletionFeedback.Reasons.Contains(reason))
+                {
+                    var note = request!.Note?.Trim();
+                    _dbContext.AccountDeletionFeedback.Add(new AccountDeletionFeedback
+                    {
+                        Reason = reason,
+                        Note = string.IsNullOrEmpty(note) ? null : note.Length > 500 ? note[..500] : note,
+                    });
+                }
 
                 // 5. The user. Favourites, journals and memberships cascade;
                 //    invitations they used and checklist assignments set null.
@@ -691,5 +707,14 @@ namespace TheWanderLustWebAPI.Controllers
         public string[]? Tips { get; set; }
         /// <summary>A rank just celebrated (kept only if higher).</summary>
         public int? CelebratedRank { get; set; }
+    }
+
+    /// <summary>Why someone is deleting their account; both optional.</summary>
+    public class DeleteAccountDto
+    {
+        /// <summary>One of AccountDeletionFeedback.Reasons.</summary>
+        public string? Reason { get; set; }
+        /// <summary>Their own words (kept to 500 characters).</summary>
+        public string? Note { get; set; }
     }
 }
