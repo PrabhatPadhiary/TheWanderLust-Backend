@@ -101,16 +101,19 @@ namespace TheWanderLustWebAPI.Services
         /// <summary>
         /// One page (up to 20) of a text search. fields are place fields
         /// ("id,displayName"); later pages pass the token from the page before
-        /// and must repeat the same query and bias.
+        /// and must repeat the same query and bias. includedType: only places
+        /// of that Google type (e.g. "restaurant").
         /// </summary>
         public async Task<TextSearchPage> SearchTextAsync(
-            string query, string fields, MapCircle? bias, string? pageToken, CancellationToken cancellationToken)
+            string query, string fields, MapCircle? bias, string? pageToken, CancellationToken cancellationToken,
+            string? includedType = null, int pageSize = 20)
         {
             var body = new
             {
                 textQuery = query,
                 languageCode = "en",
-                pageSize = 20,
+                pageSize,
+                includedType,
                 pageToken = string.IsNullOrEmpty(pageToken) ? null : pageToken,
                 locationBias = bias == null ? null : new { circle = Circle(bias) },
             };

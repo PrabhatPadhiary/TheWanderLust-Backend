@@ -174,6 +174,102 @@ namespace TheWanderLustWebAPI.Controllers
             }
         }
 
+        // Kinds of place the website's "add a place" search can ask for.
+        private static readonly HashSet<string> FindTypes = new(StringComparer.Ordinal)
+        {
+            "tourist_attraction", "restaurant", "lodging",
+        };
+
+        /// <summary>
+        /// A few places matching free text (the website's "add a place to a
+        /// trip" and "tag a place in a story"), best match first. lat + lng
+        /// favour places near there; type keeps one kind (tourist_attraction,
+        /// restaurant, lodging). Each has a photo link (our proxy) when Google
+        /// has a photo.
+        /// </summary>
+        [HttpGet("find")]
+        public async Task<IActionResult> Find(
+            [FromQuery] string query,
+            [FromQuery] double? lat,
+            [FromQuery] double? lng,
+            [FromQuery] string? type,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2)
+                return BadRequest("Query must be at least 2 characters.");
+            if (!string.IsNullOrEmpty(type) && !FindTypes.Contains(type))
+                return BadRequest("Unsupported place type.");
+            var text = query.Trim();
+            if (text.Length > 120) text = text[..120];
+            var near = lat.HasValue && lng.HasValue
+                && lat.Value is >= -90 and <= 90 && lng.Value is >= -180 and <= 180
+                && !(lat == 0 && lng == 0);
+
+            try
+            {
+                var page = await _places.SearchTextAsync(
+                    text, FindFields, near ? new MapCircle(lat!.Value, lng!.Value, 50000) : null,
+                    null, cancellationToken, includedType: string.IsNullOrEmpty(type) ? null : type, pageSize: 5);
+
+                var baseUrl = PlacePhotoLinks.BaseUrl(Request);
+                var results = page.Places
+                    .Where(p => !string.IsNullOrEmpty(p.Id))
+                    .Take(5)
+                    .Select(p =>
+                    {
+                        var photo = p.Photos?.FirstOrDefault(ph => GooglePlacesClient.IsPhotoName(ph.Name));
+                        return new
+                        {
+                            placeId = p.Id,
+                            name = p.Name,
+                            vicinity = p.FormattedAddress ?? "",
+                            lat = p.Location?.Latitude,
+                            lng = p.Location?.Longitude,
+                            rating = p.Rating,
+                            userRatingsTotal = p.UserRatingCount,
+                            types = p.Types ?? new List<string>(),
+                            photoUrl = photo == null ? null : PlacePhotoLinks.Proxy(baseUrl, photo.Name!, GooglePlacesClient.PhotoWidth),
+                        };
+                    })
+                    .ToList();
+                return Ok(results);
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, "Failed to search places in Google Places API.");
+            }
+        }
+
+        private const string FindFields = "id,displayName,formattedAddress,location,rating,userRatingCount,types,photos";
+
+        /// <summary>
+        /// A place's name and position only (the cheap lookup): for the website
+        /// when it has a place id but nothing else. 404 when Google no longer
+        /// knows the place.
+        /// </summary>
+        [HttpGet("place")]
+        public async Task<IActionResult> Place([FromQuery] string placeId, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(placeId) || placeId.Length > 512)
+                return BadRequest("placeId query parameter is required.");
+            try
+            {
+                var place = await _places.GetPlaceAsync(placeId.Trim(), "id,displayName,location", cancellationToken);
+                if (place == null) return NotFound();
+                return Ok(new
+                {
+                    placeId = place.Id,
+                    name = place.Name,
+                    lat = place.Location?.Latitude,
+                    lng = place.Location?.Longitude,
+                });
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, "Failed to retrieve the place from Google Places API.");
+            }
+        }
+
         /// <summary>
         /// Get a place's main photo straight from its Google place id, so the
         /// client needs no details lookup first. Not stored here or by the
