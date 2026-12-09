@@ -325,7 +325,16 @@ namespace TheWanderLustWebAPI.Controllers
             _dbContext.ItineraryItems.Remove(item);
             await _dbContext.SaveChangesAsync();
 
-            return Ok(new { message = "Itinerary item deleted." });
+            // Where it was (and its name): the notification to the others says
+            // what went, and opens that day.
+            return Ok(new
+            {
+                message = "Itinerary item deleted.",
+                item.Title,
+                item.ScheduledDate,
+                item.Slot,
+                item.StartTime,
+            });
         }
 
         /// <summary>

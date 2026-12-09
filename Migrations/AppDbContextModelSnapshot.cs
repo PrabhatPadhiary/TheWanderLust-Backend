@@ -501,9 +501,15 @@ namespace TheWanderLustWebAPI.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTime?>("ItemDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ItemName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ItemSlot")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("JournalId")
                         .HasColumnType("uuid");
@@ -511,6 +517,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("Kind")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("TripId")
                         .HasColumnType("uuid");
@@ -1156,11 +1165,20 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("ItemDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ItemSlot")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("JournalId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("ReadAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Title")
                         .HasMaxLength(200)

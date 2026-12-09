@@ -26,7 +26,8 @@ namespace TheWanderLustWebAPI.Services
         /// <param name="title">The trip's name, or the story's title.</param>
         /// <param name="journalId">The story, for likes / comments / replies (tapping opens it).</param>
         public async Task SendAsync(IEnumerable<Guid> recipients, Guid? tripId, Guid? actorId, string type,
-            string title, string body, string? pushTitle = null, Guid? journalId = null)
+            string title, string body, string? pushTitle = null, Guid? journalId = null,
+            DateTime? itemDate = null, string? itemSlot = null, Guid? targetId = null)
         {
             var userIds = recipients.Distinct().ToList();
             if (userIds.Count == 0) return;
@@ -44,6 +45,9 @@ namespace TheWanderLustWebAPI.Services
                     Type = type,
                     Title = Truncate(title, 200),
                     Body = Truncate(body, 600),
+                    ItemDate = itemDate,
+                    ItemSlot = itemSlot,
+                    TargetId = targetId,
                     CreatedAt = now,
                 }));
                 await _dbContext.SaveChangesAsync();
@@ -54,9 +58,20 @@ namespace TheWanderLustWebAPI.Services
                 _logger.LogWarning(ex, "Notifications: couldn't save to the bell");
             }
 
+            // Itinerary changes also say where ("day": yyyy-MM-dd, "slot"), so
+            // tapping opens the itinerary on that day, at that part of it.
+            // What to open: targetId (the expense, the stop or the poll).
             object data = journalId != null
                 ? new { type, journalId, journalTitle = title }
-                : new { type, tripId, tripName = title };
+                : new
+                {
+                    type,
+                    tripId,
+                    tripName = title,
+                    day = itemDate?.ToString("yyyy-MM-dd"),
+                    slot = itemSlot,
+                    targetId,
+                };
             await _push.SendToUsersAsync(userIds, pushTitle ?? title, body, data);
         }
 

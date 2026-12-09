@@ -257,6 +257,8 @@ namespace TheWanderLustWebAPI.Controllers
         private object StayResult(TripPlace place) => new
         {
             place.Id,
+            // The stop it's on (a notification to the others opens it there).
+            DestinationId = place.TripDestinationId,
             place.PlaceId,
             place.PlaceName,
             place.Category,

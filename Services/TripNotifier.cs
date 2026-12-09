@@ -55,6 +55,15 @@ namespace TheWanderLustWebAPI.Services
                     detail = FormatAmount(amount, currency);
                 }
 
+                var (itemDate, itemSlot) = kind == NotificationKinds.Itinerary ? WhereInPlan(result) : (null, null);
+                // What tapping opens: the expense, or the stop the place went to.
+                Guid? targetId = kind switch
+                {
+                    NotificationKinds.Expenses => result?.GetType().GetProperty("Id")?.GetValue(result) as Guid?,
+                    NotificationKinds.Places => result?.GetType().GetProperty("DestinationId")?.GetValue(result) as Guid?,
+                    _ => null,
+                };
+
                 _dbContext.PendingNotifications.Add(new PendingNotification
                 {
                     Id = Guid.NewGuid(),
@@ -64,6 +73,9 @@ namespace TheWanderLustWebAPI.Services
                     Change = action == "Arrange" ? "arranged" : change,
                     ItemName = Truncate(itemName, 200),
                     Detail = detail,
+                    ItemDate = itemDate,
+                    ItemSlot = itemSlot,
+                    TargetId = targetId,
                     CreatedAt = DateTime.UtcNow,
                 });
                 await _dbContext.SaveChangesAsync();
@@ -73,6 +85,42 @@ namespace TheWanderLustWebAPI.Services
             {
                 _logger.LogWarning(ex, "Push: couldn't queue a notification for trip {TripId}", tripId);
             }
+        }
+
+        /// <summary>
+        /// Where an itinerary change is: its day and part of the day, from what
+        /// the action returned (one item, or a list from Arrange: then the day /
+        /// part only when they're all the same).
+        /// </summary>
+        private static (DateTime?, string?) WhereInPlan(object? result)
+        {
+            if (result == null) return (null, null);
+            var items = result is System.Collections.IEnumerable list and not string
+                ? list.Cast<object>().ToList()
+                : new List<object> { result };
+            var dates = new HashSet<DateTime>();
+            var slots = new HashSet<string?>();
+            foreach (var item in items)
+            {
+                var type = item.GetType();
+                if (type.GetProperty("ScheduledDate")?.GetValue(item) is DateTime d) dates.Add(d.Date);
+                else return (null, null);
+                slots.Add(SlotOf(type.GetProperty("Slot")?.GetValue(item) as string,
+                    type.GetProperty("StartTime")?.GetValue(item) as string));
+            }
+            if (dates.Count != 1) return (null, null);
+            var date = DateTime.SpecifyKind(dates.First(), DateTimeKind.Utc);
+            return (date, slots.Count == 1 ? slots.First() : null);
+        }
+
+        /// <summary>The item's part of the day: its slot, or from its start time (as the app does).</summary>
+        internal static string? SlotOf(string? slot, string? startTime)
+        {
+            if (!string.IsNullOrWhiteSpace(slot)) return slot;
+            if (startTime == null) return "anytime";
+            var parts = startTime.Split(':');
+            if (!int.TryParse(parts[0], out var hour)) return "anytime";
+            return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
         }
 
         private static string FormatAmount(decimal amount, string? currency)

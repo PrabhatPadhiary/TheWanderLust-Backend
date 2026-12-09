@@ -20,6 +20,12 @@ namespace TheWanderLustWebAPI.Models
         /// <summary>The trip's name, or the story's title.</summary>
         public string Title { get; set; }
         public string Body { get; set; }
+        /// <summary>Itinerary changes: the day they were on (tapping opens the itinerary there).</summary>
+        public DateTime? ItemDate { get; set; }
+        /// <summary>Itinerary changes: the part of that day, when they were all in one.</summary>
+        public string? ItemSlot { get; set; }
+        /// <summary>What to open: the expense, the stop (places) or the poll.</summary>
+        public Guid? TargetId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         /// <summary>When it was seen (the bell screen was opened), null while unread.</summary>
         public DateTime? ReadAt { get; set; }

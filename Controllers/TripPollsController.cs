@@ -136,7 +136,7 @@ namespace TheWanderLustWebAPI.Controllers
             _dbContext.TripPolls.Add(poll);
             await _dbContext.SaveChangesAsync();
 
-            await Notify(tripId, user, "asked", question);
+            await Notify(tripId, user, "asked", question, poll.Id);
 
             poll.CreatedByUser = user;
             return Ok(Shape(poll, user.Id, role, now));
@@ -255,7 +255,7 @@ namespace TheWanderLustWebAPI.Controllers
                     var result = winners.Count == 1
                         ? $"{winners[0].Text} won"
                         : "it's a tie";
-                    await Notify(tripId, user, "closed", $"{poll.Question}: {result}");
+                    await Notify(tripId, user, "closed", $"{poll.Question}: {result}", poll.Id);
                 }
             }
             return Ok(await ShapeOne(id, user.Id, role));
@@ -371,7 +371,7 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         /// <summary>Push to everyone else on the trip, now. Never fails the request.</summary>
-        private async Task Notify(Guid tripId, User actor, string what, string text)
+        private async Task Notify(Guid tripId, User actor, string what, string text, Guid pollId)
         {
             try
             {
@@ -388,7 +388,8 @@ namespace TheWanderLustWebAPI.Controllers
                     tripId, actor.Id, "poll",
                     title: trip.Name,
                     body: body,
-                    pushTitle: $"📊 {trip.Name}");
+                    pushTitle: $"📊 {trip.Name}",
+                    targetId: pollId);
             }
             catch (Exception ex)
             {

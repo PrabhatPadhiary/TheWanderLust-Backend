@@ -25,6 +25,12 @@ namespace TheWanderLustWebAPI.Models
         public string? ItemName { get; set; }
         /// <summary>Extra text for the message, e.g. an expense's amount.</summary>
         public string? Detail { get; set; }
+        /// <summary>Itinerary changes: the day it's on, so tapping the notification opens that day.</summary>
+        public DateTime? ItemDate { get; set; }
+        /// <summary>Itinerary changes: the part of the day ("morning", "afternoon", "evening", "anytime").</summary>
+        public string? ItemSlot { get; set; }
+        /// <summary>What to open: the expense (expenses) or the stop the place was added to (places).</summary>
+        public Guid? TargetId { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public Trip? Trip { get; set; }

@@ -124,6 +124,11 @@ namespace TheWanderLustWebAPI.Controllers
                     n.Body,
                     n.TripId,
                     n.JournalId,
+                    // Itinerary changes: where (tapping opens that day).
+                    Day = n.ItemDate == null ? null : n.ItemDate.Value.ToString("yyyy-MM-dd"),
+                    Slot = n.ItemSlot,
+                    // The expense, stop (places) or poll it's about.
+                    n.TargetId,
                     n.CreatedAt,
                     IsRead = n.ReadAt != null,
                     Actor = n.Actor == null ? null : new { n.Actor.Id, n.Actor.Name, n.Actor.PhotoUrl },

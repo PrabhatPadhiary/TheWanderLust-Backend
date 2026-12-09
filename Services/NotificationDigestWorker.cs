@@ -133,8 +133,12 @@ namespace TheWanderLustWebAPI.Services
                     var recipients = trip.MemberIds.Where(id => id != group.Key.ActorId).ToList();
                     var actorName = FirstName(actors.GetValueOrDefault(group.Key.ActorId));
                     var body = Compose(group.Key.Kind, actorName, items);
+                    var (day, slot) = group.Key.Kind == NotificationKinds.Itinerary ? WhereInPlan(items) : (null, null);
+                    // The newest change's expense / stop: what tapping opens.
+                    var targetId = items.Where(p => p.TargetId != null).OrderBy(p => p.CreatedAt).LastOrDefault()?.TargetId;
                     if (recipients.Count > 0 && body != null)
-                        await sender.SendAsync(recipients, trip.Id, group.Key.ActorId, group.Key.Kind, trip.Name, body);
+                        await sender.SendAsync(recipients, trip.Id, group.Key.ActorId, group.Key.Kind, trip.Name, body,
+                            itemDate: day, itemSlot: slot, targetId: targetId);
                 }
                 else if (group.Key.JournalId is Guid journalId && journals.TryGetValue(journalId, out var journal)
                          && group.Key.Kind == NotificationKinds.Likes)
@@ -160,6 +164,20 @@ namespace TheWanderLustWebAPI.Services
                 await db.PendingNotifications.Where(p => ids.Contains(p.Id)).ExecuteDeleteAsync(ct);
             }
             return next;
+        }
+
+        /// <summary>
+        /// Where a group of itinerary changes is, for tapping the notification:
+        /// the day of the latest change that has one, and the part of that day
+        /// when all of that day's changes were in the same one.
+        /// </summary>
+        internal static (DateTime?, string?) WhereInPlan(List<PendingNotification> items)
+        {
+            var dated = items.Where(p => p.ItemDate != null).OrderBy(p => p.CreatedAt).ToList();
+            if (dated.Count == 0) return (null, null);
+            var day = dated[^1].ItemDate!.Value.Date;
+            var slots = dated.Where(p => p.ItemDate!.Value.Date == day).Select(p => p.ItemSlot).Distinct().ToList();
+            return (DateTime.SpecifyKind(day, DateTimeKind.Utc), slots.Count == 1 ? slots[0] : null);
         }
 
         /// <summary>When a group goes out: joins and leaves at once; others once quiet, or at the latest HoldAtMost after the first.</summary>
