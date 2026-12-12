@@ -25,6 +25,11 @@ namespace TheWanderLustWebAPI.Models
         /// <summary>A line or two about you, shown on your public profile (max 160).</summary>
         public string? Bio { get; set; }
         /// <summary>
+        /// UPI ID (e.g. "name@okhdfc"), or null. Shown only to people on a trip
+        /// with you, so they can pay you back from the Budget tab.
+        /// </summary>
+        public string? UpiId { get; set; }
+        /// <summary>
         /// One-time things already shown to this person, kept with the account
         /// (not the phone) so a reinstall or a new phone doesn't repeat them:
         /// the app's tips they've seen (comma-separated tip ids) and the

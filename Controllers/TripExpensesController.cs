@@ -345,7 +345,7 @@ namespace TheWanderLustWebAPI.Controllers
             return Ok(await BuildBalances(tripId));
         }
 
-        public record BalancePerson(Guid UserId, string Name, string? PhotoUrl, bool OnTrip, decimal Paid, decimal Share, decimal Net);
+        public record BalancePerson(Guid UserId, string Name, string? PhotoUrl, string? UpiId, bool OnTrip, decimal Paid, decimal Share, decimal Net);
         public record BalanceTransfer(Guid FromUserId, Guid ToUserId, decimal Amount);
         public record BalancesResult(List<BalancePerson> People, List<BalanceTransfer> Transfers, List<object> Settlements);
 
@@ -386,7 +386,7 @@ namespace TheWanderLustWebAPI.Controllers
                 .ToList();
             var users = await _dbContext.Users
                 .Where(u => ids.Contains(u.Id))
-                .Select(u => new { u.Id, u.Name, u.PhotoUrl })
+                .Select(u => new { u.Id, u.Name, u.PhotoUrl, u.UpiId })
                 .ToDictionaryAsync(u => u.Id);
 
             var people = ids
@@ -395,7 +395,9 @@ namespace TheWanderLustWebAPI.Controllers
                     var p = paid.GetValueOrDefault(id);
                     var sh = share.GetValueOrDefault(id);
                     users.TryGetValue(id, out var u);
+                    // The UPI ID only for people still on the trip (so friends can pay them back).
                     return new BalancePerson(id, u?.Name ?? "Former traveller", u?.PhotoUrl,
+                        memberIds.Contains(id) ? u?.UpiId : null,
                         memberIds.Contains(id), p, sh, p - sh);
                 })
                 .Where(p => p.OnTrip || p.Net != 0)

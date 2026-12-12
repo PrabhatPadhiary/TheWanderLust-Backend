@@ -1113,6 +1113,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("SeenTips")
                         .HasColumnType("text");
 
+                    b.Property<string>("UpiId")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")

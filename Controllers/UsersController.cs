@@ -190,6 +190,7 @@ namespace TheWanderLustWebAPI.Controllers
                 user.PhotoUrl,
                 user.CoverPhotoUrl,
                 user.Bio,
+                user.UpiId,
                 user.CreatedAt,
                 IsModerator = ModerationService.IsModerator(user),
                 // The highest rank already celebrated (so it's shown once ever).
@@ -304,6 +305,30 @@ namespace TheWanderLustWebAPI.Controllers
             await _dbContext.SaveChangesAsync();
             return Ok(new { user.Bio });
         }
+
+        /// <summary>
+        /// Set your UPI ID (people on your trips can pay you back with it).
+        /// Empty clears it.
+        /// </summary>
+        [HttpPut("me/upi")]
+        public async Task<IActionResult> UpdateUpiId([FromBody] UpdateUpiIdDto dto)
+        {
+            var user = await GetCurrentUser();
+            if (user == null)
+                return Unauthorized();
+
+            var upi = (dto?.UpiId ?? "").Trim().ToLowerInvariant();
+            if (upi.Length > 0 && (upi.Length > MaxUpiIdLength || !UpiIdPattern.IsMatch(upi)))
+                return BadRequest("That doesn't look like a UPI ID. It should look like name@bank.");
+
+            user.UpiId = upi.Length == 0 ? null : upi;
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { user.UpiId });
+        }
+
+        public const int MaxUpiIdLength = 100;
+        private static readonly System.Text.RegularExpressions.Regex UpiIdPattern =
+            new(@"^[a-z0-9._-]{2,}@[a-z][a-z0-9.-]{1,}$");
 
         /// <summary>
         /// Update the display name (shown to other travellers on shared trips).
@@ -694,6 +719,11 @@ namespace TheWanderLustWebAPI.Controllers
     {
         public string Reason { get; set; } = "other";
         public string? Details { get; set; }
+    }
+
+    public class UpdateUpiIdDto
+    {
+        public string? UpiId { get; set; }
     }
 
     public class UpdateBioDto
