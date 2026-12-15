@@ -663,6 +663,7 @@ namespace TheWanderLustWebAPI.Controllers
             }
 
             await _dbContext.SaveChangesAsync();
+            await TellTripAboutStory(journal);
 
             return Ok(new
             {
@@ -672,6 +673,14 @@ namespace TheWanderLustWebAPI.Controllers
                 journal.Visibility,
                 journal.CreatedAt
             });
+        }
+
+        /// <summary>Up in Community for the first time: the others on its trip hear about it.</summary>
+        private async Task TellTripAboutStory(Journal journal)
+        {
+            if (journal.TripId == null || journal.Status != "published" || journal.Visibility != "public") return;
+            var authorName = await _dbContext.Users.Where(u => u.Id == journal.UserId).Select(u => u.Name).FirstOrDefaultAsync();
+            await _notifier.PublishedAsync(journal, authorName);
         }
 
         /// <summary>
@@ -805,6 +814,7 @@ namespace TheWanderLustWebAPI.Controllers
 
             journal.UpdatedAt = DateTime.UtcNow;
             await _dbContext.SaveChangesAsync();
+            await TellTripAboutStory(journal);
 
             // Reload places for response
             var updatedPlaces = await _dbContext.JournalPlaces

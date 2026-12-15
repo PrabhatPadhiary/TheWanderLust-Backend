@@ -49,5 +49,7 @@ namespace TheWanderLustWebAPI.Models
         public const string Likes = "likes";
         public const string Comment = "comment";
         public const string Reply = "reply";
+        // Sent to the rest of a trip when someone posts a story from it.
+        public const string TripStory = "trip_story";
     }
 }
