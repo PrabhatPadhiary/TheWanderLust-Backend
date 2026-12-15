@@ -123,7 +123,7 @@ namespace TheWanderLustWebAPI.Services
             return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
         }
 
-        private static string FormatAmount(decimal amount, string? currency)
+        internal static string FormatAmount(decimal amount, string? currency)
         {
             var number = amount % 1 == 0
                 ? amount.ToString("#,0", CultureInfo.InvariantCulture)

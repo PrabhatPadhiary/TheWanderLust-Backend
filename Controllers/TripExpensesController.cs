@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TheWanderLustWebAPI.Context;
 using TheWanderLustWebAPI.Models;
 using TheWanderLustWebAPI.Models.Dtos;
+using TheWanderLustWebAPI.Services;
 
 namespace TheWanderLustWebAPI.Controllers
 {
@@ -23,10 +24,23 @@ namespace TheWanderLustWebAPI.Controllers
     public class TripExpensesController : ControllerBase
     {
         private readonly AppDbContext _dbContext;
+        private readonly NotificationSender _sender;
+        private readonly ILogger<TripExpensesController> _logger;
 
-        public TripExpensesController(AppDbContext dbContext)
+        public TripExpensesController(AppDbContext dbContext, NotificationSender sender,
+            ILogger<TripExpensesController> logger)
         {
             _dbContext = dbContext;
+            _sender = sender;
+            _logger = logger;
+        }
+
+        // Just for the balance maths (NetFor): nothing gets sent.
+        private TripExpensesController(AppDbContext dbContext)
+        {
+            _dbContext = dbContext;
+            _sender = null!;
+            _logger = null!;
         }
 
         // GET api/trips/{tripId}/expenses
@@ -126,6 +140,7 @@ namespace TheWanderLustWebAPI.Controllers
                 PaidByMemberId = payerId.ToString(),
                 PaidByName = dto.PaidByName,
                 Notes = dto.Notes,
+                CreatedByUserId = userId.Value,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -158,9 +173,9 @@ namespace TheWanderLustWebAPI.Controllers
             if (expense == null)
                 return NotFound("Expense not found.");
 
-            // Members can only edit their own expenses
-            if (role == "member" && expense.PaidByMemberId != userId.Value.ToString())
+            if (!CanChange(expense, role, userId.Value))
                 return Forbid();
+            var payerBefore = expense.PaidByMemberId;
 
             var memberIds = await CurrentMemberIds(tripId);
 
@@ -216,6 +231,11 @@ namespace TheWanderLustWebAPI.Controllers
 
             await _dbContext.SaveChangesAsync();
 
+            // Whoever paid hears about it when someone else changes their
+            // expense (both payers, if the payer was changed).
+            await TellPayers(tripId, userId.Value, new[] { payerBefore, expense.PaidByMemberId },
+                "edited", expense, targetId: expense.Id);
+
             var names = await NamesFor(new[] { expense.PaidByMemberId });
             return Ok(ToDto(expense, memberIds, names));
         }
@@ -240,12 +260,13 @@ namespace TheWanderLustWebAPI.Controllers
             if (expense == null)
                 return NotFound("Expense not found.");
 
-            // Members can only delete their own expenses
-            if (role == "member" && expense.PaidByMemberId != userId.Value.ToString())
+            if (!CanChange(expense, role, userId.Value))
                 return Forbid();
 
             _dbContext.TripExpenses.Remove(expense);
             await _dbContext.SaveChangesAsync();
+
+            await TellPayers(tripId, userId.Value, new[] { expense.PaidByMemberId }, "deleted", expense, targetId: null);
 
             return Ok(new { message = "Expense deleted." });
         }
@@ -574,6 +595,53 @@ namespace TheWanderLustWebAPI.Controllers
 
         // ── Helpers ─────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Who can edit or delete an expense: the trip's owner, whoever paid it,
+        /// and whoever added it. Viewers never.
+        /// </summary>
+        private static bool CanChange(TripExpense expense, string role, Guid userId) =>
+            role == "owner"
+            || (role == "member" && (expense.PaidByMemberId == userId.ToString() || expense.CreatedByUserId == userId));
+
+        /// <summary>
+        /// "Rahul edited Dinner at Thalassa (₹2,400)", to whoever paid, when
+        /// someone else did it. Straight away, not grouped. Never fails the request.
+        /// </summary>
+        private async Task TellPayers(Guid tripId, Guid actorId, IEnumerable<string?> payerIds, string change,
+            TripExpense expense, Guid? targetId)
+        {
+            try
+            {
+                var recipients = payerIds
+                    .Select(id => Guid.TryParse(id, out var g) ? g : Guid.Empty)
+                    .Where(id => id != Guid.Empty && id != actorId)
+                    .Distinct()
+                    .ToList();
+                if (recipients.Count == 0) return;
+
+                // Only people still on the trip.
+                var members = await CurrentMemberIds(tripId);
+                recipients = recipients.Where(members.Contains).ToList();
+                if (recipients.Count == 0) return;
+
+                var trip = await _dbContext.Trips.Where(t => t.Id == tripId)
+                    .Select(t => new { t.Name, t.Currency }).FirstOrDefaultAsync();
+                var actorName = await _dbContext.Users.Where(u => u.Id == actorId)
+                    .Select(u => u.Name).FirstOrDefaultAsync();
+                var first = (actorName ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                var who = string.IsNullOrEmpty(first) ? "Someone" : first;
+                var amount = TripNotifier.FormatAmount(expense.Amount, trip?.Currency);
+                var body = $"{who} {change} your expense: {expense.Title} ({amount})";
+
+                await _sender.SendAsync(recipients, tripId, actorId, NotificationKinds.Expenses,
+                    trip?.Name ?? "Your trip", body, targetId: targetId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Push: couldn't tell the payer about expense {ExpenseId}", expense.Id);
+            }
+        }
+
         private object ToDto(TripExpense e, HashSet<Guid> memberIds, Dictionary<string, string> names) => new
         {
             e.Id,
@@ -585,6 +653,7 @@ namespace TheWanderLustWebAPI.Controllers
             // The payer's current name (they may have renamed themselves since).
             PaidByName = names.TryGetValue(e.PaidByMemberId ?? "", out var name) ? name : e.PaidByName,
             e.Notes,
+            e.CreatedByUserId,
             SplitWith = ParseIds(e.SplitWith) ?? memberIds.ToList(),
             SplitMode = e.SplitMode ?? "equal",
             // As entered (amounts or percents), for editing; null when equal.
