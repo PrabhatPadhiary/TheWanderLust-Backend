@@ -1,0 +1,335 @@
+#nullable enable
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using TheWanderLustWebAPI.Context;
+using TheWanderLustWebAPI.Models;
+using TheWanderLustWebAPI.Services;
+using TheWanderLustWebAPI.Settings;
+
+namespace TheWanderLustWebAPI.Controllers
+{
+    /// <summary>
+    /// A trip's public link, wayraa.com/t/&lt;id&gt;: anyone with it sees the
+    /// plan (stops, days, stays, map, weather) without signing in, like a PDF
+    /// but always up to date. Off until the owner turns it on; the owner can
+    /// replace it (the old link stops working) or turn it off.
+    ///
+    /// Shown: name, description, dates, cover, stops, the day-by-day plan and
+    /// the stays' names and dates. Never shown: people, budget and expenses,
+    /// checklist, polls, announcements, booking links and confirmation codes.
+    /// </summary>
+    [ApiController]
+    public class PublicTripsController : ControllerBase
+    {
+        private const int RefreshPerTrip = 20;
+        private static readonly TimeSpan ShellFor = TimeSpan.FromMinutes(2);
+
+        private readonly AppDbContext _dbContext;
+        private readonly PlaceCoordinates _coordinates;
+        private readonly WeatherService _weather;
+        private readonly IHttpClientFactory _http;
+        private readonly IMemoryCache _cache;
+        private readonly IConfiguration _config;
+        private readonly ILogger<PublicTripsController> _logger;
+
+        public PublicTripsController(AppDbContext dbContext, PlaceCoordinates coordinates, WeatherService weather,
+            IHttpClientFactory http, IMemoryCache cache, IConfiguration config, ILogger<PublicTripsController> logger)
+        {
+            _dbContext = dbContext;
+            _coordinates = coordinates;
+            _weather = weather;
+            _http = http;
+            _cache = cache;
+            _config = config;
+            _logger = logger;
+        }
+
+        // ── The owner's controls (signed in) ──
+
+        /// <summary>{ id } of the trip's public link, or { id: null } when it's off. Owner and editors.</summary>
+        [HttpGet("api/trips/{tripId}/public-link")]
+        [Authorize]
+        public async Task<IActionResult> GetLink(Guid tripId)
+        {
+            var (trip, role) = await TripAndRole(tripId);
+            if (trip == null) return NotFound("Trip not found.");
+            if (role != "owner" && role != "member") return Forbid();
+            return Ok(new { id = trip.PublicShareId });
+        }
+
+        /// <summary>Turn the public link on, or replace it with a new one (the old one stops working). Owner only.</summary>
+        [HttpPost("api/trips/{tripId}/public-link")]
+        [Authorize]
+        public async Task<IActionResult> CreateLink(Guid tripId)
+        {
+            var (trip, role) = await TripAndRole(tripId);
+            if (trip == null) return NotFound("Trip not found.");
+            if (role != "owner") return Forbid();
+            trip.PublicShareId = Guid.NewGuid();
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { id = trip.PublicShareId });
+        }
+
+        /// <summary>Turn the public link off. Owner only.</summary>
+        [HttpDelete("api/trips/{tripId}/public-link")]
+        [Authorize]
+        public async Task<IActionResult> DeleteLink(Guid tripId)
+        {
+            var (trip, role) = await TripAndRole(tripId);
+            if (trip == null) return NotFound("Trip not found.");
+            if (role != "owner") return Forbid();
+            trip.PublicShareId = null;
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { id = (Guid?)null });
+        }
+
+        // ── What anyone with the link gets ──
+
+        /// <summary>The trip as the public page shows it. 404 when the link is off or was replaced.</summary>
+        [HttpGet("api/public/trips/{shareId}")]
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimits.Google)]
+        public async Task<IActionResult> Get(Guid shareId, CancellationToken ct)
+        {
+            var trip = await _dbContext.Trips
+                .Include(t => t.Destinations).ThenInclude(d => d.Places)
+                .FirstOrDefaultAsync(t => t.PublicShareId == shareId, ct);
+            if (trip == null) return NotFound(GoneMessage);
+
+            var items = await _dbContext.ItineraryItems
+                .Where(i => i.TripId == trip.Id)
+                .OrderBy(i => i.ScheduledDate).ThenBy(i => i.SortOrder).ThenBy(i => i.StartTime)
+                .ToListAsync(ct);
+
+            // Only the places the plan uses (itinerary and stays), not every saved idea.
+            var usedIds = items.Where(i => i.TripPlaceId != null).Select(i => i.TripPlaceId!.Value).ToHashSet();
+            var places = trip.Destinations.SelectMany(d => d.Places)
+                .Where(p => usedIds.Contains(p.Id) || p.Category == "stay")
+                .ToDictionary(p => p.Id);
+
+            await _coordinates.RefreshAsync(
+                trip.Destinations.Cast<IPlaceCoordinates>().Concat(places.Values), RefreshPerTrip, ct);
+
+            var stops = trip.Destinations.OrderBy(d => d.Order).ThenBy(d => d.CreatedAt).ToList();
+            object? Place(TripPlace? p) => p == null ? null : new
+            {
+                p.Id,
+                PlaceId = p.IsCustom ? null : p.PlaceId,
+                p.PlaceName,
+                PhotoUrl = p.IsCustom ? null : PlacePhotoLinks.ForPlace(Request, p.PlaceId),
+                p.Category,
+                p.Latitude,
+                p.Longitude,
+                p.IsCustom,
+            };
+
+            return Ok(new
+            {
+                trip.Name,
+                trip.Description,
+                trip.StartDate,
+                trip.EndDate,
+                CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
+                PrimaryDestinationId = (trip.Destinations.FirstOrDefault(d => d.Id == trip.PrimaryDestinationId) ?? stops.FirstOrDefault())?.Id,
+                Destinations = stops.Select(d => new
+                {
+                    d.Id,
+                    d.GooglePlaceId,
+                    d.Name,
+                    d.Latitude,
+                    d.Longitude,
+                    PhotoUrl = PlacePhotoLinks.ForPlace(Request, d.GooglePlaceId),
+                    d.StartDate,
+                    d.EndDate,
+                    Stays = d.Places.Where(p => p.Category == "stay").OrderBy(p => p.CheckIn).Select(p => new
+                    {
+                        p.Id,
+                        PlaceId = p.IsCustom ? null : p.PlaceId,
+                        p.PlaceName,
+                        PhotoUrl = p.IsCustom ? null : PlacePhotoLinks.ForPlace(Request, p.PlaceId),
+                        p.Latitude,
+                        p.Longitude,
+                        p.IsCustom,
+                        p.CheckIn,
+                        p.CheckOut,
+                        p.CheckInTime,
+                        p.CheckOutTime,
+                    }),
+                }),
+                Itinerary = items.Select(i => new
+                {
+                    i.Id,
+                    i.DestinationId,
+                    i.Title,
+                    i.Category,
+                    i.ScheduledDate,
+                    i.StartTime,
+                    i.EndTime,
+                    i.Notes,
+                    i.Slot,
+                    i.StayRole,
+                    Place = Place(i.TripPlaceId is Guid id && places.TryGetValue(id, out var p) ? p : null),
+                }),
+            });
+        }
+
+        /// <summary>The day cards' weather, as for members (TripWeatherController).</summary>
+        [HttpGet("api/public/trips/{shareId}/weather")]
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimits.Google)]
+        public async Task<IActionResult> Weather(Guid shareId, CancellationToken ct)
+        {
+            var tripId = await _dbContext.Trips.Where(t => t.PublicShareId == shareId)
+                .Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
+            if (tripId == null) return NotFound(GoneMessage);
+            return Ok(new { destinations = await TripWeatherController.ForTripAsync(_dbContext, _weather, tripId.Value, ct) });
+        }
+
+        /// <summary>
+        /// wayraa.com/t/&lt;id&gt; itself (the website forwards it here): the
+        /// website's page with this trip's name, dates and photo in its link
+        /// preview tags, since WhatsApp and the like don't run the page's
+        /// JavaScript. The browser then shows the page as usual.
+        /// </summary>
+        [HttpGet("t/{shareId}")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Page(string shareId, CancellationToken ct)
+        {
+            var shell = await SiteShell(ct);
+            if (shell == null)
+                return StatusCode(503, "Wayraa is busy. Please try again in a minute.");
+
+            var trip = Guid.TryParse(shareId, out var id)
+                ? await _dbContext.Trips.Include(t => t.Destinations).AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.PublicShareId == id, ct)
+                : null;
+
+            var site = SiteUrl;
+            string title, description, image;
+            if (trip == null)
+            {
+                title = "Trip not found · Wayraa";
+                description = "This trip link was turned off or replaced. Ask whoever sent it for the new link.";
+                image = $"{site}/assets/images/og/wayraa-og.jpg";
+            }
+            else
+            {
+                var stops = trip.Destinations.OrderBy(d => d.Order).ThenBy(d => d.CreatedAt).Select(d => d.Name).ToList();
+                var parts = new List<string>();
+                if (TripLength(trip) is string length) parts.Add(length);
+                if (stops.Count > 0) parts.Add(string.Join(" → ", stops.Take(4)) + (stops.Count > 4 ? " …" : ""));
+                if (DateRange(trip) is string dates) parts.Add(dates);
+                title = $"{trip.Name} · Wayraa";
+                description = (parts.Count > 0 ? string.Join(" · ", parts) + ". " : "") + "See the day-by-day plan, stays and map.";
+                image = trip.CoverPhotoUrl != null && PlacePhotoLinks.ForStoring(trip.CoverPhotoUrl) != null
+                    ? trip.CoverPhotoUrl
+                    : PlacePhotoLinks.MainStopId(trip) is string placeId
+                        ? $"{ApiBaseUrl}/api/Destinations/place-photo?placeId={Uri.EscapeDataString(placeId)}&maxWidth=800"
+                        : $"{site}/assets/images/og/wayraa-og.jpg";
+            }
+
+            var html = WithPreview(shell, title, description, image, $"{site}/t/{WebUtility.UrlEncode(shareId)}");
+            Response.Headers.CacheControl = "no-cache";
+            return Content(html, "text/html; charset=utf-8");
+        }
+
+        // ── Helpers ──
+
+        private const string GoneMessage = "This trip link was turned off or replaced. Ask whoever sent it for the new link.";
+
+        private string SiteUrl => (_config["PublicLinks:SiteUrl"] ?? "https://wayraa.com").TrimEnd('/');
+
+        /// <summary>This API's own address, for preview images (the request may arrive through wayraa.com).</summary>
+        private string ApiBaseUrl => (_config["PublicLinks:ApiUrl"] ?? PlacePhotoLinks.BaseUrl(Request)).TrimEnd('/');
+
+        /// <summary>The website's page for browser-only routes (index.csr.html), kept two minutes (a website deploy replaces its script files).</summary>
+        private async Task<string?> SiteShell(CancellationToken ct)
+        {
+            if (_cache.TryGetValue("public-trip:shell", out string? cached)) return cached;
+            try
+            {
+                var client = _http.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(10);
+                var html = await client.GetStringAsync($"{SiteUrl}/index.csr.html", ct);
+                _cache.Set("public-trip:shell", html, ShellFor);
+                return html;
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "Couldn't load the website's page for a public trip link");
+                return null;
+            }
+        }
+
+        /// <summary>The page with its title, description and link preview tags set for this trip.</summary>
+        internal static string WithPreview(string html, string title, string description, string image, string url)
+        {
+            string E(string s) => WebUtility.HtmlEncode(s);
+            string Meta(string html, string attr, string key, string value)
+            {
+                var tag = new Regex($@"<meta\s+{attr}=""{Regex.Escape(key)}""\s+content=""[^""]*""\s*/?>", RegexOptions.IgnoreCase);
+                var fresh = $@"<meta {attr}=""{key}"" content=""{E(value)}"">";
+                return tag.IsMatch(html) ? tag.Replace(html, fresh, 1) : html.Replace("</head>", fresh + "\n</head>");
+            }
+
+            html = new Regex(@"<title>[^<]*</title>", RegexOptions.IgnoreCase).Replace(html, $"<title>{E(title)}</title>", 1);
+            html = Meta(html, "name", "description", description);
+            html = Meta(html, "name", "robots", "noindex, nofollow");
+            html = Meta(html, "property", "og:type", "website");
+            html = Meta(html, "property", "og:title", title);
+            html = Meta(html, "property", "og:description", description);
+            html = Meta(html, "property", "og:url", url);
+            html = Meta(html, "property", "og:image", image);
+            html = Meta(html, "property", "og:image:alt", title);
+            html = Meta(html, "name", "twitter:card", "summary_large_image");
+            html = Meta(html, "name", "twitter:title", title);
+            html = Meta(html, "name", "twitter:description", description);
+            html = Meta(html, "name", "twitter:image", image);
+            // The default picture's size would be wrong for a trip's photo.
+            html = new Regex(@"<meta\s+property=""og:image:(width|height)""[^>]*>\s*", RegexOptions.IgnoreCase).Replace(html, "");
+            // The page's own address, not the home page's.
+            html = new Regex(@"<link\s+rel=""canonical""[^>]*>", RegexOptions.IgnoreCase).Replace(html, $@"<link rel=""canonical"" href=""{E(url)}"">", 1);
+            return html;
+        }
+
+        private static string? TripLength(Trip trip)
+        {
+            if (trip.StartDate == null || trip.EndDate == null) return null;
+            var days = (trip.EndDate.Value.Date - trip.StartDate.Value.Date).Days + 1;
+            if (days < 1) return null;
+            if (days == 1) return "1 day";
+            return $"{days} days, {days - 1} night{(days - 1 == 1 ? "" : "s")}";
+        }
+
+        private static string? DateRange(Trip trip)
+        {
+            if (trip.StartDate == null) return null;
+            var start = trip.StartDate.Value;
+            var end = trip.EndDate ?? start;
+            if (start.Date == end.Date) return start.ToString("d MMM yyyy");
+            return start.Year == end.Year
+                ? $"{start:d MMM} – {end:d MMM yyyy}"
+                : $"{start:d MMM yyyy} – {end:d MMM yyyy}";
+        }
+
+        private async Task<(Trip? trip, string? role)> TripAndRole(Guid tripId)
+        {
+            var firebaseUid = User.FindFirst("firebase_uid")?.Value;
+            if (string.IsNullOrEmpty(firebaseUid)) return (null, null);
+            var userId = await _dbContext.Users.Where(u => u.FirebaseId == firebaseUid)
+                .Select(u => (Guid?)u.Id).FirstOrDefaultAsync();
+            if (userId == null) return (null, null);
+            var role = await _dbContext.TripMembers
+                .Where(m => m.TripId == tripId && m.UserId == userId)
+                .Select(m => m.Role).FirstOrDefaultAsync();
+            if (role == null) return (null, null);
+            var trip = await _dbContext.Trips.FirstOrDefaultAsync(t => t.Id == tripId);
+            return (trip, role);
+        }
+    }
+}

@@ -45,7 +45,16 @@ namespace TheWanderLustWebAPI.Controllers
             var isMember = await _dbContext.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == userId, ct);
             if (!isMember) return NotFound("Trip not found.");
 
-            var trip = await _dbContext.Trips
+            return Ok(new { destinations = await ForTripAsync(_dbContext, _weather, tripId, ct) });
+        }
+
+        /// <summary>
+        /// The weather list for a trip (see Get), for members here and for its
+        /// public link (PublicTripsController). Asks Google only as Get says.
+        /// </summary>
+        internal static async Task<List<object>> ForTripAsync(AppDbContext db, WeatherService weather, Guid tripId, CancellationToken ct)
+        {
+            var trip = await db.Trips
                 .Where(t => t.Id == tripId)
                 .Select(t => new
                 {
@@ -57,8 +66,8 @@ namespace TheWanderLustWebAPI.Controllers
                         .ToList(),
                 })
                 .FirstOrDefaultAsync(ct);
-            if (trip == null || !_weather.Enabled || trip.StartDate == null || trip.EndDate == null)
-                return Ok(new { destinations = Array.Empty<object>() });
+            if (trip == null || !weather.Enabled || trip.StartDate == null || trip.EndDate == null)
+                return new List<object>();
 
             // A day either side: the places' own dates can differ from UTC's.
             var today = DateTime.UtcNow.Date;
@@ -74,10 +83,10 @@ namespace TheWanderLustWebAPI.Controllers
                 var end = (stop.EndDate ?? trip.EndDate).Value.Date;
                 if (end < from || start > to) continue;
 
-                var forecast = await _weather.GetForecastAsync(lat, lng, ct);
+                var forecast = await weather.GetForecastAsync(lat, lng, ct);
                 // "Now" only while someone is there.
                 var here = start <= today.AddDays(1) && end >= from;
-                var now = here ? await _weather.GetNowAsync(lat, lng, ct) : null;
+                var now = here ? await weather.GetNowAsync(lat, lng, ct) : null;
                 if (forecast == null && now == null) continue;
 
                 result.Add(new
@@ -90,7 +99,7 @@ namespace TheWanderLustWebAPI.Controllers
                 });
             }
 
-            return Ok(new { destinations = result });
+            return result;
         }
     }
 }

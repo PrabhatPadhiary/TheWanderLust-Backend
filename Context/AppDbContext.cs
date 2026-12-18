@@ -89,6 +89,7 @@ namespace TheWanderLustWebAPI.Context
             modelBuilder.Entity<Trip>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.PublicShareId).IsUnique();
                 entity.Property(e => e.TotalBudget).HasColumnType("decimal(18,2)");
                 entity.HasOne(e => e.User)
                     .WithMany()

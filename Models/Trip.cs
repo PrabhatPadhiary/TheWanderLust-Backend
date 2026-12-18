@@ -25,6 +25,13 @@ namespace TheWanderLustWebAPI.Models
         /// </summary>
         public DateTime? StoryPromptSentAt { get; set; }
 
+        /// <summary>
+        /// The id in the trip's public link (wayraa.com/t/&lt;id&gt;): anyone with
+        /// the link can see the plan, without signing in. Null = no link (the
+        /// default). A new id replaces the old link, which then stops working.
+        /// </summary>
+        public Guid? PublicShareId { get; set; }
+
         public string Status
         {
             get

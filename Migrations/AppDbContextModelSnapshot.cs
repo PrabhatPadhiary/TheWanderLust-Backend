@@ -600,6 +600,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<Guid?>("PrimaryDestinationId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PublicShareId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -619,6 +622,9 @@ namespace TheWanderLustWebAPI.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PublicShareId")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 
