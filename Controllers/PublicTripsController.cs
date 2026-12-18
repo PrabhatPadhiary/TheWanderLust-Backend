@@ -128,10 +128,17 @@ namespace TheWanderLustWebAPI.Controllers
                 p.IsCustom,
             };
 
+            var agency = await AgencyController.ForTripAsync(_dbContext, trip, ct);
+
             return Ok(new
             {
                 trip.Name,
                 trip.Description,
+                trip.IsAgencyTrip,
+                // The agency that made it (agency trips): header and contact buttons.
+                Agency = AgencyController.Card(agency),
+                // Agency trips: customers can join from here for live updates.
+                CanJoin = trip.IsAgencyTrip,
                 trip.StartDate,
                 trip.EndDate,
                 CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
@@ -176,6 +183,67 @@ namespace TheWanderLustWebAPI.Controllers
                     Place = Place(i.TripPlaceId is Guid id && places.TryGetValue(id, out var p) ? p : null),
                 }),
             });
+        }
+
+        /// <summary>
+        /// Signed in: { tripId } if you're on this trip (the app then opens it),
+        /// else { tripId: null }.
+        /// </summary>
+        [HttpGet("api/public/trips/{shareId}/me")]
+        [Authorize]
+        public async Task<IActionResult> Me(Guid shareId, CancellationToken ct)
+        {
+            var userId = await SignedInUserId(ct);
+            if (userId == null) return Unauthorized();
+            var tripId = await _dbContext.Trips.Where(t => t.PublicShareId == shareId)
+                .Select(t => (Guid?)t.Id).FirstOrDefaultAsync(ct);
+            if (tripId == null) return NotFound(GoneMessage);
+            var member = await _dbContext.TripMembers.AnyAsync(m => m.TripId == tripId && m.UserId == userId, ct);
+            return Ok(new { tripId = member ? tripId : null });
+        }
+
+        /// <summary>
+        /// "Get live updates": join an agency trip from its public link, as a
+        /// viewer (announcements, things to carry, the plan in the app).
+        /// Returns { tripId, alreadyMember }. Only agency trips: a friends'
+        /// trip shared as a page isn't open to anyone who has the link.
+        /// </summary>
+        [HttpPost("api/public/trips/{shareId}/join")]
+        [Authorize]
+        public async Task<IActionResult> Join(Guid shareId, CancellationToken ct)
+        {
+            var userId = await SignedInUserId(ct);
+            if (userId == null) return Unauthorized();
+            var trip = await _dbContext.Trips.Include(t => t.Members)
+                .FirstOrDefaultAsync(t => t.PublicShareId == shareId, ct);
+            if (trip == null) return NotFound(GoneMessage);
+            if (trip.Members.Any(m => m.UserId == userId))
+                return Ok(new { tripId = trip.Id, alreadyMember = true });
+            if (!trip.IsAgencyTrip)
+                return BadRequest("Ask the person who sent this link to invite you to the trip.");
+            if (trip.Members.Count >= MaxAgencyMembers)
+                return BadRequest($"This trip is full (up to {MaxAgencyMembers} people).");
+
+            _dbContext.TripMembers.Add(new TripMember
+            {
+                Id = Guid.NewGuid(),
+                TripId = trip.Id,
+                UserId = userId.Value,
+                Role = "viewer",
+                JoinedAt = DateTime.UtcNow,
+            });
+            await _dbContext.SaveChangesAsync(ct);
+            return Ok(new { tripId = trip.Id, alreadyMember = false });
+        }
+
+        /// <summary>Most people on an agency trip (a coach tour can be big), agency included.</summary>
+        private const int MaxAgencyMembers = 80;
+
+        private async Task<Guid?> SignedInUserId(CancellationToken ct)
+        {
+            var uid = User.FindFirst("firebase_uid")?.Value;
+            if (string.IsNullOrEmpty(uid)) return null;
+            return await _dbContext.Users.Where(u => u.FirebaseId == uid).Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
         }
 
         /// <summary>The day cards' weather, as for members (TripWeatherController).</summary>
@@ -224,8 +292,10 @@ namespace TheWanderLustWebAPI.Controllers
                 if (TripLength(trip) is string length) parts.Add(length);
                 if (stops.Count > 0) parts.Add(string.Join(" → ", stops.Take(4)) + (stops.Count > 4 ? " …" : ""));
                 if (DateRange(trip) is string dates) parts.Add(dates);
-                title = $"{trip.Name} · Wayraa";
-                description = (parts.Count > 0 ? string.Join(" · ", parts) + ". " : "") + "See the day-by-day plan, stays and map.";
+                var agency = await AgencyController.ForTripAsync(_dbContext, trip, ct);
+                title = agency != null ? $"{trip.Name} · {agency.Name}" : $"{trip.Name} · Wayraa";
+                description = (parts.Count > 0 ? string.Join(" · ", parts) + ". " : "")
+                    + (agency != null ? $"Your trip plan from {agency.Name}: days, stays and map." : "See the day-by-day plan, stays and map.");
                 image = trip.CoverPhotoUrl != null && PlacePhotoLinks.ForStoring(trip.CoverPhotoUrl) != null
                     ? trip.CoverPhotoUrl
                     : PlacePhotoLinks.MainStopId(trip) is string placeId

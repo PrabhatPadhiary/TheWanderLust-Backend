@@ -32,6 +32,15 @@ namespace TheWanderLustWebAPI.Models
         /// </summary>
         public Guid? PublicShareId { get; set; }
 
+        /// <summary>
+        /// A trip an agency made for its customers: shows the owner's agency
+        /// (AgencyProfile) on it, keeps it simple (no budget or polls; the
+        /// checklist is "Things to carry"), and anyone with its public link can
+        /// join as a viewer for live updates. Set when an agency account
+        /// creates a trip; the owner can switch it.
+        /// </summary>
+        public bool IsAgencyTrip { get; set; }
+
         public string Status
         {
             get

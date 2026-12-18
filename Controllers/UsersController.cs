@@ -675,6 +675,16 @@ namespace TheWanderLustWebAPI.Controllers
                 _logger.LogWarning(ex, "Could not delete Cloudinary cover photo for user {UserId}.", userId);
             }
 
+            try
+            {
+                // An agency account's logo (the profile itself went with the user).
+                await _cloudinaryService.DeleteFolderAsync($"agencies/{userId}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not delete Cloudinary agency logo for user {UserId}.", userId);
+            }
+
             foreach (var journalId in journalIds)
             {
                 try

@@ -45,6 +45,50 @@ namespace TheWanderLustWebAPI.Migrations
                     b.ToTable("AccountDeletionFeedback");
                 });
 
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.AgencyProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("AgencyProfiles");
+                });
+
             modelBuilder.Entity("TheWanderLustWebAPI.Models.CommentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -590,6 +634,9 @@ namespace TheWanderLustWebAPI.Migrations
 
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAgencyTrip")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .HasColumnType("text");
@@ -1256,6 +1303,17 @@ namespace TheWanderLustWebAPI.Migrations
                         .IsUnique();
 
                     b.ToTable("UserReports");
+                });
+
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.AgencyProfile", b =>
+                {
+                    b.HasOne("TheWanderLustWebAPI.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("TheWanderLustWebAPI.Models.AgencyProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("TheWanderLustWebAPI.Models.CommentReport", b =>

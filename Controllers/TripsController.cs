@@ -82,6 +82,7 @@ namespace TheWanderLustWebAPI.Controllers
                 t.Currency,
                 t.Status,
                 t.CreatedAt,
+                t.IsAgencyTrip,
                 // Google place id of the trip's first destination, so clients can
                 // load its photo directly from /Destinations/place-photo.
                 // The primary stop (else the first stop, on older trips).
@@ -206,6 +207,9 @@ namespace TheWanderLustWebAPI.Controllers
                 trip.Currency,
                 trip.Status,
                 trip.CreatedAt,
+                trip.IsAgencyTrip,
+                // The agency that made it (agency trips): its card and contact buttons.
+                Agency = AgencyController.Card(await AgencyController.ForTripAsync(_dbContext, trip, HttpContext.RequestAborted)),
                 PrimaryDestinationId = EffectivePrimaryId(trip),
                 MyRole = trip.Members.Where(m => m.UserId == userId.Value)
                     .Select(m => m.Role).FirstOrDefault()
@@ -288,6 +292,12 @@ namespace TheWanderLustWebAPI.Controllers
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+            // An agency account's trips are agency trips, with the link to send customers on.
+            if (await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
+            {
+                trip.IsAgencyTrip = true;
+                trip.PublicShareId = Guid.NewGuid();
+            }
 
             _dbContext.Trips.Add(trip);
 
@@ -777,6 +787,12 @@ namespace TheWanderLustWebAPI.Controllers
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
+            // An agency reusing a plan for the next group: an agency trip again, with its own link.
+            if (await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
+            {
+                trip.IsAgencyTrip = true;
+                trip.PublicShareId = Guid.NewGuid();
+            }
             _dbContext.Trips.Add(trip);
             _dbContext.TripMembers.Add(new TripMember
             {

@@ -12,6 +12,7 @@ namespace TheWanderLustWebAPI.Context
         public DbSet<User> Users { get; set; }
         public DbSet<Favourite> Favourites { get; set; }
         public DbSet<Trip> Trips { get; set; }
+        public DbSet<AgencyProfile> AgencyProfiles { get; set; }
         public DbSet<TripDestination> TripDestinations { get; set; }
         public DbSet<TripPlace> TripPlaces { get; set; }
         public DbSet<TripMember> TripMembers { get; set; }
@@ -74,6 +75,21 @@ namespace TheWanderLustWebAPI.Context
                 entity.HasKey(e => e.Id);
                 entity.HasIndex(e => e.FirebaseId).IsUnique();
                 entity.HasIndex(e => e.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<AgencyProfile>(entity =>
+            {
+                entity.HasKey(e => e.UserId);
+                entity.HasOne(e => e.User)
+                    .WithOne()
+                    .HasForeignKey<AgencyProfile>(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.Property(e => e.Name).HasMaxLength(80).IsRequired();
+                entity.Property(e => e.Phone).HasMaxLength(30);
+                entity.Property(e => e.WhatsApp).HasMaxLength(20);
+                entity.Property(e => e.Email).HasMaxLength(120);
+                entity.Property(e => e.Website).HasMaxLength(200);
+                entity.Property(e => e.City).HasMaxLength(80);
             });
 
             modelBuilder.Entity<Favourite>(entity =>
