@@ -21,6 +21,11 @@ namespace TheWanderLustWebAPI.Models
         public string? Website { get; set; }
         /// <summary>Where they're based (e.g. "Manali, Himachal Pradesh").</summary>
         public string? City { get; set; }
+        /// <summary>
+        /// When Wayraa checked this agency (a moderator, after talking to them):
+        /// its trips show "Verified". Cleared if the name or phone changes.
+        /// </summary>
+        public DateTime? VerifiedAt { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

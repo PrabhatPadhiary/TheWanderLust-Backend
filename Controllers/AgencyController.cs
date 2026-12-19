@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using TheWanderLustWebAPI.Context;
 using TheWanderLustWebAPI.Models;
+using TheWanderLustWebAPI.Services;
 using TheWanderLustWebAPI.Settings;
 
 namespace TheWanderLustWebAPI.Controllers
@@ -87,6 +88,9 @@ namespace TheWanderLustWebAPI.Controllers
                 profile = new AgencyProfile { UserId = userId.Value, CreatedAt = DateTime.UtcNow };
                 _dbContext.AgencyProfiles.Add(profile);
             }
+            // Verified for a name and number: a new one needs checking again.
+            if (profile.VerifiedAt != null && (profile.Name != name || Digits(profile.Phone) != Digits(phone)))
+                profile.VerifiedAt = null;
             profile.Name = name;
             profile.Phone = phone;
             profile.WhatsApp = whatsApp;
@@ -201,8 +205,59 @@ namespace TheWanderLustWebAPI.Controllers
         /// full: also the dates, for its owner's settings.
         /// </summary>
         internal static object? Card(AgencyProfile? a, bool full = false) => a == null ? null : full
-            ? new { a.Name, a.LogoUrl, a.Phone, a.WhatsApp, a.Email, a.Website, a.City, a.CreatedAt, a.UpdatedAt }
-            : new { a.Name, a.LogoUrl, a.Phone, a.WhatsApp, a.Email, a.Website, a.City };
+            ? new { a.Name, a.LogoUrl, a.Phone, a.WhatsApp, a.Email, a.Website, a.City, Verified = a.VerifiedAt != null, a.CreatedAt, a.UpdatedAt }
+            : new { a.Name, a.LogoUrl, a.Phone, a.WhatsApp, a.Email, a.Website, a.City, Verified = a.VerifiedAt != null };
+
+        // ── Verifying agencies (moderators: Role = "Admin") ──
+
+        /// <summary>Every agency, newest first, for moderators to verify.</summary>
+        [HttpGet("api/agencies")]
+        public async Task<IActionResult> List()
+        {
+            if (!await IsModerator()) return Forbid();
+            var list = await _dbContext.AgencyProfiles.AsNoTracking()
+                .OrderByDescending(a => a.CreatedAt)
+                .Select(a => new
+                {
+                    a.UserId,
+                    a.Name,
+                    a.LogoUrl,
+                    a.City,
+                    a.Phone,
+                    a.WhatsApp,
+                    a.Email,
+                    a.Website,
+                    Verified = a.VerifiedAt != null,
+                    a.VerifiedAt,
+                    a.CreatedAt,
+                    OwnerName = a.User.Name,
+                    OwnerEmail = a.User.Email,
+                })
+                .ToListAsync();
+            return Ok(list);
+        }
+
+        /// <summary>Mark an agency verified (or not). { verified }</summary>
+        [HttpPut("api/agencies/{userId:guid}/verified")]
+        public async Task<IActionResult> SetVerified(Guid userId, [FromBody] VerifyAgencyDto dto)
+        {
+            if (!await IsModerator()) return Forbid();
+            var profile = await _dbContext.AgencyProfiles.FirstOrDefaultAsync(a => a.UserId == userId);
+            if (profile == null) return NotFound();
+            profile.VerifiedAt = dto.Verified ? (profile.VerifiedAt ?? DateTime.UtcNow) : null;
+            await _dbContext.SaveChangesAsync();
+            return Ok(new { verified = profile.VerifiedAt != null, profile.VerifiedAt });
+        }
+
+        public class VerifyAgencyDto { public bool Verified { get; set; } }
+
+        private async Task<bool> IsModerator()
+        {
+            var firebaseUid = User.FindFirst("firebase_uid")?.Value;
+            if (string.IsNullOrEmpty(firebaseUid)) return false;
+            var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.FirebaseId == firebaseUid);
+            return ModerationService.IsModerator(user);
+        }
 
         /// <summary>The agency to show on a trip: its owner's, if it's an agency trip.</summary>
         internal static async Task<AgencyProfile?> ForTripAsync(AppDbContext db, Trip trip, CancellationToken ct = default) =>
