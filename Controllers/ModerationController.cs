@@ -99,10 +99,41 @@ namespace TheWanderLustWebAPI.Controllers
                 g.Where(r => !string.IsNullOrWhiteSpace(r.Details)).Select(r => r.Details!).ToList(),
                 g.Max(r => r.CreatedAt)));
 
-            return Ok(stories.Concat(comments).Concat(profiles).OrderByDescending(i => i.LastReportedAt));
+            var agencyReports = await _dbContext.AgencyReports
+                .Where(r => r.Status == "open")
+                .Select(r => new
+                {
+                    r.AgencyUserId,
+                    r.Reason,
+                    r.Details,
+                    r.CreatedAt,
+                    OwnerName = r.AgencyUser.Name,
+                })
+                .ToListAsync();
+            var agencyIds = agencyReports.Select(r => r.AgencyUserId).Distinct().ToList();
+            var agencyCards = await _dbContext.AgencyProfiles.AsNoTracking()
+                .Where(a => agencyIds.Contains(a.UserId))
+                .ToDictionaryAsync(a => a.UserId);
+
+            // An agency: its name (as the title) and its details (where, phone, site).
+            var agencies = agencyReports.GroupBy(r => r.AgencyUserId).Select(g =>
+            {
+                agencyCards.TryGetValue(g.Key, out var a);
+                var content = a == null
+                    ? "This agency was already removed."
+                    : string.Join(" · ", new[] { a.City, a.Phone, a.Email, a.Website }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                return new ReportItem(
+                    "agency", g.Key, Guid.Empty, a?.Name, content,
+                    g.Key, g.First().OwnerName, g.Count(),
+                    g.Select(r => r.Reason).Distinct().ToList(),
+                    g.Where(r => !string.IsNullOrWhiteSpace(r.Details)).Select(r => r.Details!).ToList(),
+                    g.Max(r => r.CreatedAt));
+            });
+
+            return Ok(stories.Concat(comments).Concat(profiles).Concat(agencies).OrderByDescending(i => i.LastReportedAt));
         }
 
-        /// <summary>Remove the reported story or comment (its reports go with it).</summary>
+        /// <summary>Remove the reported story, comment or agency (or clear a profile's bio).</summary>
         [HttpPost("reports/{kind}/{targetId:guid}/remove")]
         public async Task<IActionResult> Remove(string kind, Guid targetId)
         {
@@ -113,9 +144,11 @@ namespace TheWanderLustWebAPI.Controllers
                 "comment" => await _moderation.RemoveCommentAsync(targetId),
                 // A profile: its bio and cover photo go (the photo and name stay; suspend for worse).
                 "profile" => await _moderation.ClearBioAsync(targetId),
+                // An agency: its profile and logo go (back to a personal account).
+                "agency" => await _moderation.RemoveAgencyAsync(targetId),
                 _ => (bool?)null,
             };
-            if (removed == null) return BadRequest("Kind must be story, comment or profile.");
+            if (removed == null) return BadRequest("Kind must be story, comment, profile or agency.");
             return Ok(new { removed = removed.Value, message = removed.Value ? "Removed." : "It was already deleted." });
         }
 
@@ -137,8 +170,12 @@ namespace TheWanderLustWebAPI.Controllers
                 closed = await _dbContext.UserReports
                     .Where(r => r.ReportedUserId == targetId && r.Status == "open")
                     .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "resolved"));
+            else if (kind == "agency")
+                closed = await _dbContext.AgencyReports
+                    .Where(r => r.AgencyUserId == targetId && r.Status == "open")
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "resolved"));
             else
-                return BadRequest("Kind must be story, comment or profile.");
+                return BadRequest("Kind must be story, comment, profile or agency.");
             return Ok(new { closed });
         }
 

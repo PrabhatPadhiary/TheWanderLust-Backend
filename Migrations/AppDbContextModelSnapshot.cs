@@ -92,6 +92,48 @@ namespace TheWanderLustWebAPI.Migrations
                     b.ToTable("AgencyProfiles");
                 });
 
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.AgencyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AgencyUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("ReporterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReporterId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("AgencyUserId", "ReporterId")
+                        .IsUnique();
+
+                    b.ToTable("AgencyReports");
+                });
+
             modelBuilder.Entity("TheWanderLustWebAPI.Models.CommentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1317,6 +1359,25 @@ namespace TheWanderLustWebAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TheWanderLustWebAPI.Models.AgencyReport", b =>
+                {
+                    b.HasOne("TheWanderLustWebAPI.Models.User", "AgencyUser")
+                        .WithMany()
+                        .HasForeignKey("AgencyUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TheWanderLustWebAPI.Models.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AgencyUser");
+
+                    b.Navigation("Reporter");
                 });
 
             modelBuilder.Entity("TheWanderLustWebAPI.Models.CommentReport", b =>

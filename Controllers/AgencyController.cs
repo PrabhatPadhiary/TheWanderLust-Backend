@@ -28,12 +28,15 @@ namespace TheWanderLustWebAPI.Controllers
         private readonly AppDbContext _dbContext;
         private readonly CloudinaryService _cloudinary;
         private readonly ILogger<AgencyController> _logger;
+        private readonly ModerationService _moderation;
 
-        public AgencyController(AppDbContext dbContext, CloudinaryService cloudinary, ILogger<AgencyController> logger)
+        public AgencyController(AppDbContext dbContext, CloudinaryService cloudinary, ILogger<AgencyController> logger,
+            ModerationService moderation)
         {
             _dbContext = dbContext;
             _cloudinary = cloudinary;
             _logger = logger;
+            _moderation = moderation;
         }
 
         // ── Your agency profile ──
@@ -83,6 +86,7 @@ namespace TheWanderLustWebAPI.Controllers
             }
 
             var profile = await _dbContext.AgencyProfiles.FirstOrDefaultAsync(a => a.UserId == userId);
+            var isNew = profile == null;
             if (profile == null)
             {
                 profile = new AgencyProfile { UserId = userId.Value, CreatedAt = DateTime.UtcNow };
@@ -99,6 +103,8 @@ namespace TheWanderLustWebAPI.Controllers
             profile.City = Clean(dto.City, 80);
             profile.UpdatedAt = DateTime.UtcNow;
             await _dbContext.SaveChangesAsync();
+            // Moderators hear about every new agency, to catch fakes early.
+            if (isNew) await _moderation.NewAgencyAsync(userId.Value, profile.Name, profile.City);
             return Ok(new { agency = Card(profile, full: true) });
         }
 
@@ -194,6 +200,68 @@ namespace TheWanderLustWebAPI.Controllers
             await _dbContext.SaveChangesAsync();
             return Ok(new { trip.IsAgencyTrip, publicLinkId = trip.PublicShareId });
         }
+
+        // ── Reporting an agency (anyone signed in, from its card on a trip) ──
+
+        private static readonly HashSet<string> AgencyReportReasons = new() { "fake", "impersonation", "scam", "other" };
+
+        /// <summary>
+        /// Report the agency on a trip: { tripId or shareId, reason, details }.
+        /// The trip's owner is the agency. Moderators are told (Reports).
+        /// </summary>
+        [HttpPost("api/agencies/report")]
+        [EnableRateLimiting(RateLimits.Safety)]
+        public async Task<IActionResult> Report([FromBody] ReportAgencyDto dto)
+        {
+            var userId = await CurrentUserId();
+            if (userId == null) return Unauthorized();
+            var reason = (dto?.Reason ?? "").Trim().ToLowerInvariant();
+            if (!AgencyReportReasons.Contains(reason))
+                return BadRequest("Pick a reason: fake, impersonation, scam or other.");
+
+            var trip = dto!.TripId is Guid tripId
+                ? await _dbContext.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tripId)
+                : dto.ShareId is Guid shareId
+                    ? await _dbContext.Trips.AsNoTracking().FirstOrDefaultAsync(t => t.PublicShareId == shareId)
+                    : null;
+            if (trip == null) return NotFound("Trip not found.");
+            var agency = await ForTripAsync(_dbContext, trip);
+            if (agency == null) return NotFound("This trip has no agency.");
+            if (agency.UserId == userId) return BadRequest("You can't report your own agency.");
+
+            var details = string.IsNullOrWhiteSpace(dto.Details) ? null : dto.Details.Trim();
+            if (details?.Length > 500) details = details[..500];
+
+            var report = await _dbContext.AgencyReports
+                .FirstOrDefaultAsync(r => r.AgencyUserId == agency.UserId && r.ReporterId == userId);
+            if (report == null)
+            {
+                _dbContext.AgencyReports.Add(new AgencyReport
+                {
+                    Id = Guid.NewGuid(),
+                    AgencyUserId = agency.UserId,
+                    ReporterId = userId.Value,
+                    Reason = reason,
+                    Details = details,
+                    TripId = trip.Id,
+                });
+            }
+            else
+            {
+                report.Reason = reason;
+                report.Details = details;
+                report.TripId = trip.Id;
+                report.Status = "open";
+                report.CreatedAt = DateTime.UtcNow;
+            }
+            await _dbContext.SaveChangesAsync();
+
+            _logger.LogWarning("Agency {AgencyUserId} reported ({Reason}).", agency.UserId, reason);
+            await _moderation.ReportedAsync("agency", reason, userId.Value, agency.Name);
+            return Ok(new { message = "Thanks, we'll take a look." });
+        }
+
+        public record ReportAgencyDto(Guid? TripId, Guid? ShareId, string? Reason, string? Details);
 
         public record AgencyProfileDto(string? Name, string? Phone, string? WhatsApp, string? Email, string? Website, string? City);
         public record SetAgencyTripDto(bool IsAgencyTrip);

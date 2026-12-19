@@ -38,7 +38,7 @@ namespace TheWanderLustWebAPI.Services
             user != null && string.Equals(user.Role, ModeratorRole, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>A new report: tell the moderators (never fails the request).</summary>
-        /// <param name="what">"story", "comment" or "profile".</param>
+        /// <param name="what">"story", "comment", "profile" or "agency".</param>
         public async Task ReportedAsync(string what, string reason, Guid reporterId, string? snippet)
         {
             try
@@ -53,15 +53,64 @@ namespace TheWanderLustWebAPI.Services
                     return;
                 }
                 var label = reason.Replace('_', ' ');
+                var article = what.StartsWith('a') ? "An" : "A";
                 var body = string.IsNullOrWhiteSpace(snippet)
-                    ? $"A {what} was reported ({label})."
-                    : $"A {what} was reported ({label}): “{Shorten(snippet, 90)}”";
+                    ? $"{article} {what} was reported ({label})."
+                    : $"{article} {what} was reported ({label}): “{Shorten(snippet, 90)}”";
                 await _sender.SendAsync(moderators, null, reporterId, "report", "New report", body);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Moderation: couldn't tell moderators about a report");
             }
+        }
+
+        /// <summary>
+        /// A new agency registered: tell the moderators, so a fake one is
+        /// noticed early ("agency_new", opens Agencies to verify). Never fails the request.
+        /// </summary>
+        public async Task NewAgencyAsync(Guid ownerId, string name, string? city)
+        {
+            try
+            {
+                var moderators = await _dbContext.Users
+                    .Where(u => u.Role.ToLower() == ModeratorRole.ToLower() && u.Id != ownerId)
+                    .Select(u => u.Id)
+                    .ToListAsync();
+                if (moderators.Count == 0) return;
+                var where = string.IsNullOrWhiteSpace(city) ? "" : $" ({Shorten(city, 40)})";
+                await _sender.SendAsync(moderators, null, ownerId, "agency_new", "New agency",
+                    $"“{Shorten(name, 60)}”{where} registered as an agency. Check and verify it.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Moderation: couldn't tell moderators about a new agency");
+            }
+        }
+
+        /// <summary>
+        /// A reported agency: remove its profile and logo (back to a personal
+        /// account; its trips stay, without the agency) and close its reports.
+        /// </summary>
+        public async Task<bool> RemoveAgencyAsync(Guid userId)
+        {
+            var profile = await _dbContext.AgencyProfiles.FirstOrDefaultAsync(a => a.UserId == userId);
+            await _dbContext.AgencyReports
+                .Where(r => r.AgencyUserId == userId && r.Status == "open")
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "resolved"));
+            if (profile == null) return false;
+            _dbContext.AgencyProfiles.Remove(profile);
+            await _dbContext.SaveChangesAsync();
+            try
+            {
+                await _cloudinary.DeleteFolderAsync($"agencies/{userId}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not delete the logo of removed agency {UserId}.", userId);
+            }
+            _logger.LogWarning("Moderation: agency of {UserId} removed.", userId);
+            return true;
         }
 
         /// <summary>Delete a comment (its replies go too) and fix the story's comment count.</summary>
