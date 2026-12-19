@@ -12,6 +12,12 @@ namespace TheWanderLustWebAPI.Models.Dtos
         public decimal? TotalBudget { get; set; }
         public string? Currency { get; set; }
         public CreateTripDestinationDto Destination { get; set; }
+        /// <summary>
+        /// Agency accounts: true = an agency trip, false = a personal one (the app's
+        /// agency / personal mode). Null (older apps, the website) = an agency trip
+        /// whenever the account has an agency profile.
+        /// </summary>
+        public bool? IsAgencyTrip { get; set; }
     }
 
     public class UpdateTripDto

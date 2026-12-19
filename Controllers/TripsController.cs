@@ -68,6 +68,14 @@ namespace TheWanderLustWebAPI.Controllers
                 .Select(g => new { TripId = g.Key, Total = g.Sum(e => e.Amount) })
                 .ToDictionaryAsync(x => x.TripId, x => x.Total);
 
+            // Agency trips: the agency's name, for "By <agency>" on customers' cards.
+            var agencyOwnerIds = trips.Where(t => t.IsAgencyTrip).Select(t => t.UserId).Distinct().ToList();
+            var agencyNames = agencyOwnerIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : await _dbContext.AgencyProfiles
+                    .Where(a => agencyOwnerIds.Contains(a.UserId))
+                    .ToDictionaryAsync(a => a.UserId, a => a.Name);
+
             var result = trips.Select(t => new
             {
                 t.Id,
@@ -83,6 +91,7 @@ namespace TheWanderLustWebAPI.Controllers
                 t.Status,
                 t.CreatedAt,
                 t.IsAgencyTrip,
+                AgencyName = t.IsAgencyTrip && agencyNames.TryGetValue(t.UserId, out var agencyName) ? agencyName : null,
                 // Google place id of the trip's first destination, so clients can
                 // load its photo directly from /Destinations/place-photo.
                 // The primary stop (else the first stop, on older trips).
@@ -292,8 +301,9 @@ namespace TheWanderLustWebAPI.Controllers
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
-            // An agency account's trips are agency trips, with the link to send customers on.
-            if (await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
+            // An agency account's trips are agency trips, with the link to send customers on,
+            // unless the app says it's a personal one (personal mode).
+            if (dto.IsAgencyTrip != false && await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
             {
                 trip.IsAgencyTrip = true;
                 trip.PublicShareId = Guid.NewGuid();
@@ -787,8 +797,9 @@ namespace TheWanderLustWebAPI.Controllers
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
-            // An agency reusing a plan for the next group: an agency trip again, with its own link.
-            if (await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
+            // An agency reusing a plan for the next group: an agency trip again, with its own link
+            // (unless the app says personal: a copy made in personal mode).
+            if (dto?.IsAgencyTrip != false && await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
             {
                 trip.IsAgencyTrip = true;
                 trip.PublicShareId = Guid.NewGuid();
@@ -952,5 +963,7 @@ namespace TheWanderLustWebAPI.Controllers
         public string? Name { get; set; }
         /// <summary>New start date; every date in the copy moves with it. Null = no dates.</summary>
         public DateTime? StartDate { get; set; }
+        /// <summary>Agency accounts: false = a personal copy (personal mode). Null = as before.</summary>
+        public bool? IsAgencyTrip { get; set; }
     }
 }
