@@ -3,6 +3,7 @@ using System.Security;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using TheWanderLustWebAPI.Context;
 
@@ -11,13 +12,17 @@ namespace TheWanderLustWebAPI.Controllers
     /// <summary>
     /// wayraa.com/sitemap-content.xml (the website forwards it here): the
     /// pages that come from the database, so search engines find new ones
-    /// without the website being deployed again. For now the trip ideas
-    /// (wayraa.com/trips/&lt;slug&gt;); community stories come next.
+    /// without the website being deployed again: the trip ideas
+    /// (wayraa.com/trips/&lt;slug&gt;) and the public, published community
+    /// stories (wayraa.com/community/story/&lt;id&gt;), newest first.
     /// The site's fixed pages are in the website's own sitemap.xml.
     /// </summary>
     [ApiController]
     public class SitemapController : ControllerBase
     {
+        // A sitemap holds at most 50,000 addresses; well under that.
+        private const int MaxStories = 20000;
+
         private readonly AppDbContext _dbContext;
         private readonly IMemoryCache _cache;
         private readonly IConfiguration _config;
@@ -48,6 +53,16 @@ namespace TheWanderLustWebAPI.Controllers
 
             if (ideas.Count > 0) Url("/trips", ideas.Max(i => i.UpdatedAt), "weekly", "0.8");
             foreach (var idea in ideas) Url($"/trips/{idea.Slug}", idea.UpdatedAt, "monthly", "0.7");
+
+            // Stories: only those anyone can read (as the feed shows them).
+            var stories = await _dbContext.Journals.AsNoTracking()
+                .Where(j => j.Status == "published" && j.Visibility == "public" && j.User.IsActive)
+                .OrderByDescending(j => j.PublishedAt)
+                .Take(MaxStories)
+                .Select(j => new { j.Id, j.UpdatedAt, j.PublishedAt })
+                .ToListAsync(ct);
+            if (stories.Count > 0) Url("/community", stories.Max(j => j.PublishedAt ?? j.UpdatedAt), "daily", "0.8");
+            foreach (var story in stories) Url($"/community/story/{story.Id}", story.UpdatedAt, "weekly", "0.6");
             xml.AppendLine("</urlset>");
 
             Response.Headers.CacheControl = "public, max-age=3600";

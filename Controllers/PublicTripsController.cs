@@ -371,26 +371,34 @@ namespace TheWanderLustWebAPI.Controllers
         private string ApiBaseUrl => (_config["PublicLinks:ApiUrl"] ?? PlacePhotoLinks.BaseUrl(Request)).TrimEnd('/');
 
         /// <summary>The website's page for browser-only routes (index.csr.html), kept two minutes (a website deploy replaces its script files).</summary>
-        private async Task<string?> SiteShell(CancellationToken ct)
+        private Task<string?> SiteShell(CancellationToken ct) => LoadSiteShell(_http, _cache, SiteUrl, _logger, ct);
+
+        /// <summary>The website's empty page (index.csr.html), cached briefly; null when it can't be fetched.</summary>
+        internal static async Task<string?> LoadSiteShell(IHttpClientFactory http, IMemoryCache cache, string siteUrl, ILogger logger, CancellationToken ct)
         {
-            if (_cache.TryGetValue("public-trip:shell", out string? cached)) return cached;
+            if (cache.TryGetValue("public-trip:shell", out string? cached)) return cached;
             try
             {
-                var client = _http.CreateClient();
+                var client = http.CreateClient();
                 client.Timeout = TimeSpan.FromSeconds(10);
-                var html = await client.GetStringAsync($"{SiteUrl}/index.csr.html", ct);
-                _cache.Set("public-trip:shell", html, ShellFor);
+                var html = await client.GetStringAsync($"{siteUrl}/index.csr.html", ct);
+                cache.Set("public-trip:shell", html, ShellFor);
                 return html;
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                _logger.LogWarning(ex, "Couldn't load the website's page for a public trip link");
+                logger.LogWarning(ex, "Couldn't load the website's page");
                 return null;
             }
         }
 
         /// <summary>The page with its title, description and link preview tags set for this trip.</summary>
-        internal static string WithPreview(string html, string title, string description, string image, string url)
+        /// <param name="index">Let search engines index it (public stories); else noindex.</param>
+        /// <param name="type">og:type: "website", or "article" for stories.</param>
+        /// <param name="head">Extra tags for the head (structured data).</param>
+        /// <param name="body">What the page says, inside app-root, for search engines; the app replaces it when it starts.</param>
+        internal static string WithPreview(string html, string title, string description, string image, string url,
+            bool index = false, string type = "website", string? head = null, string? body = null)
         {
             string E(string s) => WebUtility.HtmlEncode(s);
             string Meta(string html, string attr, string key, string value)
@@ -402,8 +410,8 @@ namespace TheWanderLustWebAPI.Controllers
 
             html = new Regex(@"<title>[^<]*</title>", RegexOptions.IgnoreCase).Replace(html, $"<title>{E(title)}</title>", 1);
             html = Meta(html, "name", "description", description);
-            html = Meta(html, "name", "robots", "noindex, nofollow");
-            html = Meta(html, "property", "og:type", "website");
+            html = Meta(html, "name", "robots", index ? "index, follow" : "noindex, nofollow");
+            html = Meta(html, "property", "og:type", type);
             html = Meta(html, "property", "og:title", title);
             html = Meta(html, "property", "og:description", description);
             html = Meta(html, "property", "og:url", url);
@@ -417,6 +425,8 @@ namespace TheWanderLustWebAPI.Controllers
             html = new Regex(@"<meta\s+property=""og:image:(width|height)""[^>]*>\s*", RegexOptions.IgnoreCase).Replace(html, "");
             // The page's own address, not the home page's.
             html = new Regex(@"<link\s+rel=""canonical""[^>]*>", RegexOptions.IgnoreCase).Replace(html, $@"<link rel=""canonical"" href=""{E(url)}"">", 1);
+            if (head != null) html = html.Replace("</head>", head + "\n</head>");
+            if (body != null) html = new Regex(@"<app-root>\s*</app-root>", RegexOptions.IgnoreCase).Replace(html, $"<app-root>{body}</app-root>", 1);
             return html;
         }
 
