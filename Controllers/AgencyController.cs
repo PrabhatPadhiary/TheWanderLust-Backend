@@ -312,8 +312,12 @@ namespace TheWanderLustWebAPI.Controllers
             if (!await IsModerator()) return Forbid();
             var profile = await _dbContext.AgencyProfiles.FirstOrDefaultAsync(a => a.UserId == userId);
             if (profile == null) return NotFound();
+            var newlyVerified = dto.Verified && profile.VerifiedAt == null;
             profile.VerifiedAt = dto.Verified ? (profile.VerifiedAt ?? DateTime.UtcNow) : null;
             await _dbContext.SaveChangesAsync();
+            // Only the first time (not when it's set again, or taken away).
+            if (newlyVerified)
+                await _moderation.AgencyVerifiedAsync(profile.UserId, profile.Name);
             return Ok(new { verified = profile.VerifiedAt != null, profile.VerifiedAt });
         }
 

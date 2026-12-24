@@ -686,6 +686,9 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<string>("Name")
                         .HasColumnType("text");
 
+                    b.Property<string>("PackageJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("PrimaryDestination")
                         .HasColumnType("text");
 

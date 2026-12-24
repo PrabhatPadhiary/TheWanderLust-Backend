@@ -217,6 +217,8 @@ namespace TheWanderLustWebAPI.Controllers
                 trip.Status,
                 trip.CreatedAt,
                 trip.IsAgencyTrip,
+                // Agency trips: price, inclusions, pickup, contacts, terms (null: none yet).
+                Package = trip.IsAgencyTrip ? TripPackage.Parse(trip.PackageJson) : null,
                 // The agency that made it (agency trips): its card and contact buttons.
                 Agency = AgencyController.Card(await AgencyController.ForTripAsync(_dbContext, trip, HttpContext.RequestAborted)),
                 PrimaryDestinationId = EffectivePrimaryId(trip),
@@ -746,6 +748,36 @@ namespace TheWanderLustWebAPI.Controllers
         }
 
         /// <summary>
+        /// An agency trip's package details (price, inclusions, pickup,
+        /// contacts, terms), saved whole; empty clears them. Owners and editors.
+        /// </summary>
+        [HttpPut("{id}/package")]
+        public async Task<IActionResult> SetPackage(Guid id, [FromBody] TripPackage? dto)
+        {
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var role = await GetMemberRole(id, userId.Value);
+            if (role == null)
+                return NotFound("Trip not found.");
+            if (role != "owner" && role != "member")
+                return Forbid();
+
+            var trip = await _dbContext.Trips.FirstOrDefaultAsync(t => t.Id == id);
+            if (trip == null)
+                return NotFound("Trip not found.");
+            if (!trip.IsAgencyTrip)
+                return BadRequest("Package details are for agency trips.");
+
+            trip.PackageJson = TripPackage.Serialize(dto);
+            trip.UpdatedAt = DateTime.UtcNow;
+            await _dbContext.SaveChangesAsync();
+
+            return Ok(new { Package = TripPackage.Parse(trip.PackageJson) });
+        }
+
+        /// <summary>
         /// Copies a trip into a new trip owned by the caller (anyone on the trip
         /// can do this): its stops, saved places, checklist (all unticked) and,
         /// when a new start date is given, the itinerary moved to the new dates.
@@ -794,6 +826,8 @@ namespace TheWanderLustWebAPI.Controllers
                 PrimaryDestination = source.PrimaryDestination,
                 TotalBudget = source.TotalBudget,
                 Currency = source.Currency,
+                // The next group gets the same package (price, inclusions, contacts).
+                PackageJson = source.PackageJson,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

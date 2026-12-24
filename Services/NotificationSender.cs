@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using TheWanderLustWebAPI.Context;
 using TheWanderLustWebAPI.Models;
 
@@ -61,9 +62,26 @@ namespace TheWanderLustWebAPI.Services
             // Itinerary changes also say where ("day": yyyy-MM-dd, "slot"), so
             // tapping opens the itinerary on that day, at that part of it.
             // What to open: targetId (the expense, the stop or the poll).
-            object data = journalId != null
-                ? new { type, journalId, journalTitle = title }
-                : new
+            // "side": which side of the app it's for ("agency": an agency trip
+            // you run; else "personal"), so tapping switches sides first.
+            if (journalId != null)
+            {
+                await _push.SendToUsersAsync(userIds, pushTitle ?? title, body,
+                    new { type, journalId, journalTitle = title, side = "personal" });
+                return;
+            }
+
+            var agencyIds = type == NotificationKinds.AgencyVerified
+                ? userIds.ToHashSet()
+                : await AgencySideAsync(tripId, userIds);
+            foreach (var (ids, side) in new[]
+                     {
+                         (userIds.Where(id => !agencyIds.Contains(id)).ToList(), "personal"),
+                         (userIds.Where(agencyIds.Contains).ToList(), "agency"),
+                     })
+            {
+                if (ids.Count == 0) continue;
+                await _push.SendToUsersAsync(ids, pushTitle ?? title, body, new
                 {
                     type,
                     tripId,
@@ -71,8 +89,30 @@ namespace TheWanderLustWebAPI.Services
                     day = itemDate?.ToString("yyyy-MM-dd"),
                     slot = itemSlot,
                     targetId,
-                };
-            await _push.SendToUsersAsync(userIds, pushTitle ?? title, body, data);
+                    side,
+                });
+            }
+        }
+
+        /// <summary>Who of these runs the (agency) trip: on it, and not as a customer (viewer).</summary>
+        private async Task<HashSet<Guid>> AgencySideAsync(Guid? tripId, List<Guid> userIds)
+        {
+            if (tripId == null) return new HashSet<Guid>();
+            try
+            {
+                var isAgency = await _dbContext.Trips.Where(t => t.Id == tripId).Select(t => t.IsAgencyTrip).FirstOrDefaultAsync();
+                if (!isAgency) return new HashSet<Guid>();
+                var customers = await _dbContext.TripMembers
+                    .Where(m => m.TripId == tripId && m.Role == "viewer" && userIds.Contains(m.UserId))
+                    .Select(m => m.UserId)
+                    .ToListAsync();
+                return userIds.Except(customers).ToHashSet();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Notifications: couldn't tell which side a push is for");
+                return new HashSet<Guid>();
+            }
         }
 
         private static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";

@@ -94,11 +94,12 @@ namespace TheWanderLustWebAPI.Services
             var pending = await db.PendingNotifications.AsNoTracking().OrderBy(p => p.CreatedAt).ToListAsync(ct);
             if (pending.Count == 0) return null;
 
-            // Trip changes: per trip, person and kind. Likes: per story (everyone's together).
+            // Trip changes: per trip, person and kind. Likes: per story, and
+            // customers joining: per trip (everyone's together).
             var groups = pending.GroupBy(p => (
                 p.TripId,
                 p.JournalId,
-                ActorId: p.Kind == NotificationKinds.Likes ? Guid.Empty : p.ActorId,
+                ActorId: p.Kind is NotificationKinds.Likes or NotificationKinds.CustomersJoined ? Guid.Empty : p.ActorId,
                 p.Kind)).ToList();
             var due = groups.Where(g => DueAt(g.Key.Kind, g) <= now).ToList();
 
@@ -114,7 +115,15 @@ namespace TheWanderLustWebAPI.Services
             var actorIds = due.SelectMany(g => g.Select(p => p.ActorId)).Distinct().ToList();
             var trips = await db.Trips
                 .Where(t => tripIds.Contains(t.Id))
-                .Select(t => new { t.Id, t.Name, MemberIds = t.Members.Select(m => m.UserId).ToList() })
+                .Select(t => new
+                {
+                    t.Id,
+                    t.Name,
+                    t.IsAgencyTrip,
+                    MemberIds = t.Members.Select(m => m.UserId).ToList(),
+                    // The agency's own people (owner and editors), not its customers.
+                    StaffIds = t.Members.Where(m => m.Role == "owner" || m.Role == "member").Select(m => m.UserId).ToList(),
+                })
                 .ToDictionaryAsync(t => t.Id, ct);
             var journals = await db.Journals
                 .Where(j => journalIds.Contains(j.Id) && j.Status == "published" && j.Visibility == "public")
@@ -128,9 +137,31 @@ namespace TheWanderLustWebAPI.Services
             foreach (var group in due)
             {
                 var items = group.ToList();
-                if (group.Key.TripId is Guid tripId && trips.TryGetValue(tripId, out var trip))
+                if (group.Key.Kind == NotificationKinds.CustomersJoined
+                    && group.Key.TripId is Guid joinedTripId && trips.TryGetValue(joinedTripId, out var joinedTrip))
                 {
-                    var recipients = trip.MemberIds.Where(id => id != group.Key.ActorId).ToList();
+                    // Customers who joined from the link, newest first: to the agency's people only.
+                    var joiners = items
+                        .OrderByDescending(p => p.CreatedAt)
+                        .Select(p => p.ActorId)
+                        .Distinct()
+                        .Where(id => joinedTrip.MemberIds.Contains(id)) // still on the trip
+                        .ToList();
+                    if (joiners.Count > 0 && joinedTrip.StaffIds.Count > 0)
+                    {
+                        var names = joiners.Select(id => FirstName(actors.GetValueOrDefault(id))).ToList();
+                        await sender.SendAsync(joinedTrip.StaffIds, joinedTrip.Id, joiners[0], NotificationKinds.CustomersJoined,
+                            joinedTrip.Name, ComposeCustomersJoined(names));
+                    }
+                }
+                else if (group.Key.TripId is Guid tripId && trips.TryGetValue(tripId, out var trip))
+                {
+                    // On an agency trip, joins and leaves are the agency's business,
+                    // not every customer's ("Riya left the trip" to 40 strangers).
+                    var audience = trip.IsAgencyTrip && (group.Key.Kind is NotificationKinds.Joined or NotificationKinds.Left)
+                        ? trip.StaffIds
+                        : trip.MemberIds;
+                    var recipients = audience.Where(id => id != group.Key.ActorId).ToList();
                     var actorName = FirstName(actors.GetValueOrDefault(group.Key.ActorId));
                     var body = Compose(group.Key.Kind, actorName, items);
                     var (day, slot) = group.Key.Kind == NotificationKinds.Itinerary ? WhereInPlan(items) : (null, null);
@@ -190,6 +221,14 @@ namespace TheWanderLustWebAPI.Services
             var cap = first + HoldAtMost;
             return quiet < cap ? quiet : cap;
         }
+
+        /// <summary>"Riya joined from your link", "Riya and Arjun joined", "3 customers joined: Riya, Arjun and 1 more".</summary>
+        internal static string ComposeCustomersJoined(List<string> names) => names.Count switch
+        {
+            1 => $"{names[0]} joined from your link",
+            2 => $"{names[0]} and {names[1]} joined from your link",
+            _ => $"{names.Count} customers joined: {List(names, names.Count)}",
+        };
 
         /// <summary>The notification's text, e.g. "Satish added 3 places: Burj Khalifa, Dubai Mall and 1 more".</summary>
         internal static string? Compose(string kind, string actor, List<PendingNotification> items)

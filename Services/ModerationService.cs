@@ -66,6 +66,24 @@ namespace TheWanderLustWebAPI.Services
         }
 
         /// <summary>
+        /// A moderator verified an agency: tell its owner, on the agency side
+        /// ("agency_verified", opens the agency profile). Never fails the request.
+        /// </summary>
+        public async Task AgencyVerifiedAsync(Guid ownerId, string name)
+        {
+            try
+            {
+                await _sender.SendAsync(new[] { ownerId }, null, null, NotificationKinds.AgencyVerified, Shorten(name, 60),
+                    "Your agency is verified. Customers now see the verified tick on your trips.",
+                    pushTitle: "Your agency is verified");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Moderation: couldn't tell {OwnerId} their agency is verified", ownerId);
+            }
+        }
+
+        /// <summary>
         /// A new agency registered: tell the moderators, so a fake one is
         /// noticed early ("agency_new", opens Agencies to verify). Never fails the request.
         /// </summary>

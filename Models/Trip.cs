@@ -35,11 +35,17 @@ namespace TheWanderLustWebAPI.Models
         /// <summary>
         /// A trip an agency made for its customers: shows the owner's agency
         /// (AgencyProfile) on it, keeps it simple (no budget or polls; the
-        /// checklist is "Things to carry"), and anyone with its public link can
+        /// checklist is "Essentials"), and anyone with its public link can
         /// join as a viewer for live updates. Set when an agency account
         /// creates a trip; the owner can switch it.
         /// </summary>
         public bool IsAgencyTrip { get; set; }
+
+        /// <summary>
+        /// Agency trips: the package details (price, inclusions, pickup,
+        /// contacts, terms) as JSON. See <see cref="TripPackage"/>. Null = none.
+        /// </summary>
+        public string? PackageJson { get; set; }
 
         public string Status
         {

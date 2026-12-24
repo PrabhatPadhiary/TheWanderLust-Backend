@@ -88,6 +88,33 @@ namespace TheWanderLustWebAPI.Services
         }
 
         /// <summary>
+        /// A customer joined an agency trip from its public link: queued for the
+        /// agency's own people, grouped (NotificationDigestWorker) into e.g.
+        /// "3 customers joined: Riya, Arjun and 1 more". Never fails the request.
+        /// </summary>
+        public async Task QueueCustomerJoinedAsync(Guid tripId, Guid customerId)
+        {
+            try
+            {
+                _dbContext.PendingNotifications.Add(new PendingNotification
+                {
+                    Id = Guid.NewGuid(),
+                    TripId = tripId,
+                    ActorId = customerId,
+                    Kind = NotificationKinds.CustomersJoined,
+                    Change = "joined",
+                    CreatedAt = DateTime.UtcNow,
+                });
+                await _dbContext.SaveChangesAsync();
+                _signal.Wake();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Push: couldn't queue a customer join for trip {TripId}", tripId);
+            }
+        }
+
+        /// <summary>
         /// Where an itinerary change is: its day and part of the day, from what
         /// the action returned (one item, or a list from Arrange: then the day /
         /// part only when they're all the same).

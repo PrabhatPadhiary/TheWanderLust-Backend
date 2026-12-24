@@ -36,9 +36,11 @@ namespace TheWanderLustWebAPI.Controllers
         private readonly IMemoryCache _cache;
         private readonly IConfiguration _config;
         private readonly ILogger<PublicTripsController> _logger;
+        private readonly TripNotifier _notifier;
 
         public PublicTripsController(AppDbContext dbContext, PlaceCoordinates coordinates, WeatherService weather,
-            IHttpClientFactory http, IMemoryCache cache, IConfiguration config, ILogger<PublicTripsController> logger)
+            IHttpClientFactory http, IMemoryCache cache, IConfiguration config, ILogger<PublicTripsController> logger,
+            TripNotifier notifier)
         {
             _dbContext = dbContext;
             _coordinates = coordinates;
@@ -47,6 +49,7 @@ namespace TheWanderLustWebAPI.Controllers
             _cache = cache;
             _config = config;
             _logger = logger;
+            _notifier = notifier;
         }
 
         // ── The owner's controls (signed in) ──
@@ -139,6 +142,8 @@ namespace TheWanderLustWebAPI.Controllers
                 Agency = AgencyController.Card(agency),
                 // Agency trips: customers can join from here for live updates.
                 CanJoin = trip.IsAgencyTrip,
+                // Agency trips: price, inclusions, pickup, contacts, terms.
+                Package = trip.IsAgencyTrip ? TripPackage.Parse(trip.PackageJson) : null,
                 trip.StartDate,
                 trip.EndDate,
                 CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
@@ -204,7 +209,7 @@ namespace TheWanderLustWebAPI.Controllers
 
         /// <summary>
         /// "Get live updates": join an agency trip from its public link, as a
-        /// viewer (announcements, things to carry, the plan in the app).
+        /// viewer (announcements, trip essentials, the plan in the app).
         /// Returns { tripId, alreadyMember }. Only agency trips: a friends'
         /// trip shared as a page isn't open to anyone who has the link.
         /// </summary>
@@ -233,6 +238,8 @@ namespace TheWanderLustWebAPI.Controllers
                 JoinedAt = DateTime.UtcNow,
             });
             await _dbContext.SaveChangesAsync(ct);
+            // The agency hears about it (grouped with others joining around then).
+            await _notifier.QueueCustomerJoinedAsync(trip.Id, userId.Value);
             return Ok(new { tripId = trip.Id, alreadyMember = false });
         }
 

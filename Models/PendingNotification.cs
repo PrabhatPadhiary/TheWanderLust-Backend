@@ -45,6 +45,10 @@ namespace TheWanderLustWebAPI.Models
         public const string Places = "places";
         public const string Expenses = "expenses";
         public const string Itinerary = "itinerary";
+        // Agency trips: customers joining from the public link, grouped, to the agency's own people.
+        public const string CustomersJoined = "customers_joined";
+        // To an agency's owner, when a moderator verifies it (the agency side's bell).
+        public const string AgencyVerified = "agency_verified";
         // Stories (sent to the story's author / the comment's author).
         public const string Likes = "likes";
         public const string Comment = "comment";
