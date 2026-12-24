@@ -1,0 +1,1289 @@
+[
+  {
+    "name": "Goa in 4 days",
+    "description": "North Goa's beaches and forts, a day down south at Palolem, and the old Portuguese side of Goa before you fly out. Best from November to February.",
+    "bestTime": "Nov – Feb",
+    "pace": "Easy",
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/32262468/pexels-photo-32262468.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "urtimud.89 / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/32262472/pexels-photo-32262472.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "urtimud.89 / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/32262464/pexels-photo-32262464.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "urtimud.89 / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/29516162/pexels-photo-29516162.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Goa, India",
+        "name": "Goa",
+        "nights": 3,
+        "stay": {
+          "name": "Stay around Candolim or Calangute",
+          "notes": "Central for North Goa, close to the beaches and easy for taxis. Book a place with parking if you're renting a scooter or car."
+        }
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Forts and a Candolim sunset",
+        "summary": "Settle in, climb up to Fort Aguada and end the first day with your feet in the sand.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/34114802/pexels-photo-34114802.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Kartikeya Munshi / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "title": "Arrive in Goa",
+            "category": "transport",
+            "notes": "From Mopa (GOX) it's about 1 hour to Candolim; from Dabolim (GOI) about 1 hour 15 minutes. Prepaid taxis are at both airports."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Fort Aguada and the lighthouse",
+            "category": "activity",
+            "notes": "A 17th-century Portuguese fort above the sea. Go late afternoon when it's cooler.",
+            "place": "Fort Aguada, Candolim, Goa"
+          },
+          {
+            "slot": "evening",
+            "time": "17:45",
+            "title": "Sunset on Candolim beach",
+            "category": "activity",
+            "notes": "Quieter than Calangute and Baga. Grab a sunbed at a shack.",
+            "place": "Candolim Beach, Goa"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Dinner: Goan seafood",
+            "category": "food",
+            "notes": "Try a fish thali, prawn balchão or xacuti. Most shacks serve until late."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "North Goa on a scooter",
+        "summary": "Chapora's walls, the quiet northern beaches and a cliff-top café for sunset.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/29516162/pexels-photo-29516162.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Rent a scooter for the day",
+            "category": "transport",
+            "notes": "About ₹300 to ₹500 a day. Carry your licence and wear a helmet: police check often."
+          },
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Chapora Fort and Vagator",
+            "category": "activity",
+            "notes": "Short climb for the view over Vagator beach and the Chapora river.",
+            "place": "Chapora Fort, Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Lunch and a swim at Ashwem or Morjim",
+            "category": "food",
+            "notes": "Wide, calm beaches further north, with good beach cafés.",
+            "place": "Ashwem Beach, Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Anjuna flea market (Wednesdays)",
+            "category": "activity",
+            "notes": "On other days, spend the afternoon at Anjuna or Little Vagator beach instead.",
+            "place": "Anjuna Flea Market, Goa"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Sunset at a Vagator cliff café",
+            "category": "food",
+            "notes": "The cliff-top places fill up: get there before 5:30 PM for a table by the edge.",
+            "place": "Little Vagator Beach, Goa"
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "A day in South Goa",
+        "summary": "A long drive south for an old sea fort and Palolem's calm, curved bay.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/32262464/pexels-photo-32262464.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "urtimud.89 / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:30",
+            "title": "Drive to South Goa",
+            "category": "transport",
+            "notes": "About 2 hours to Palolem. Hire a taxi for the day (around ₹3,500 to ₹4,500) or ride if you're comfortable on highways."
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Cabo de Rama Fort",
+            "category": "activity",
+            "notes": "A quiet old fort on a cliff, with a small church inside and big sea views.",
+            "place": "Cabo de Rama Fort, Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Palolem beach and lunch",
+            "category": "food",
+            "notes": "A calm curved bay, good for swimming. Kayaks to Butterfly beach run from the north end.",
+            "place": "Palolem Beach, Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Galgibaga or Agonda beach",
+            "category": "activity",
+            "notes": "Pick one on the way back: both are empty, clean and great for a last swim.",
+            "place": "Agonda Beach, Goa"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Back to Candolim, dinner",
+            "category": "food"
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Old Goa and Panjim",
+        "summary": "Portuguese churches, the colourful Latin quarter and a Goan lunch before you fly.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/30875613/pexels-photo-30875613.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Vino Cm / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Old Goa churches",
+            "category": "activity",
+            "notes": "The Basilica of Bom Jesus and Se Cathedral, a UNESCO World Heritage Site. Cover your shoulders and knees.",
+            "place": "Basilica of Bom Jesus, Old Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:00",
+            "title": "Fontainhas walk in Panjim",
+            "category": "activity",
+            "notes": "The colourful Latin quarter: narrow lanes, old Portuguese houses and small cafés.",
+            "place": "Fontainhas, Panaji, Goa"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:30",
+            "title": "Lunch in Panjim",
+            "category": "food",
+            "notes": "Goan home food: try a vindaloo, bebinca for dessert."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Head to the airport",
+            "category": "transport",
+            "notes": "Panjim to Dabolim is about 45 minutes, to Mopa about 1 hour. Leave 3 hours before your flight."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Manali and Kasol in 5 days",
+    "description": "Snow at Solang and Sissu, old Manali's cafés and temples, then the Parvati valley: Kasol, Manikaran and a forest walk to Chalal. Most people come by the overnight bus from Delhi.",
+    "bestTime": "Mar – Jun, Oct – Dec",
+    "pace": "Moderate",
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/11538476/pexels-photo-11538476.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Karan Ashok / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9605458/pexels-photo-9605458.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/31776512/pexels-photo-31776512.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/29494585/pexels-photo-29494585.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Ex Route Adventures / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Manali, Himachal Pradesh",
+        "name": "Manali",
+        "nights": 3,
+        "stay": {
+          "name": "Stay in Old Manali or near Mall Road",
+          "notes": "Old Manali is quieter, with cafés and river views; Mall Road is closer to buses and taxis."
+        }
+      },
+      {
+        "query": "Kasol, Himachal Pradesh",
+        "name": "Kasol",
+        "nights": 1,
+        "stay": {
+          "name": "Riverside stay in Kasol",
+          "notes": "Pick one on the Parvati river side. Homestays and small guesthouses are the norm here."
+        },
+        "getThere": "3 h drive along the Beas and Parvati rivers"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Cedar forests and old Manali",
+        "summary": "An easy first day at 2,000 m: the wooden Hadimba temple and old Manali's lanes.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/31776512/pexels-photo-31776512.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Arrive in Manali",
+            "category": "transport",
+            "notes": "The overnight Volvo from Delhi (about 12 to 14 hours) drops you near the Manali bus stand."
+          },
+          {
+            "slot": "morning",
+            "time": "11:00",
+            "title": "Rest and breakfast",
+            "category": "food",
+            "notes": "Take it easy on the first day: Manali is at 2,000 m."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Hadimba Devi Temple",
+            "category": "activity",
+            "notes": "A wooden temple from 1553 in a cedar forest. Short walk from Mall Road.",
+            "place": "Hadimba Devi Temple, Manali"
+          },
+          {
+            "slot": "afternoon",
+            "time": "16:00",
+            "title": "Manu Temple and Old Manali walk",
+            "category": "activity",
+            "place": "Manu Temple, Old Manali"
+          },
+          {
+            "slot": "evening",
+            "time": "19:00",
+            "title": "Dinner at an Old Manali café",
+            "category": "food",
+            "notes": "Trout, momos and wood-fired pizza are local favourites."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Snow at Sissu and Solang",
+        "summary": "Through the Atal Tunnel to the Lahaul side, then back for Solang's slopes.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/36721862/pexels-photo-36721862.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Atal Tunnel to Sissu",
+            "category": "transport",
+            "notes": "Hire a taxi for the day (around ₹3,000 to ₹4,000). The tunnel can close after heavy snow: check that morning."
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Sissu village and waterfall",
+            "category": "activity",
+            "notes": "On the Lahaul side of the tunnel: snow for much of the year, and big valley views.",
+            "place": "Sissu Waterfall, Lahaul"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Solang Valley",
+            "category": "activity",
+            "notes": "Paragliding, the ropeway and snow activities in season. Agree prices before you start.",
+            "place": "Solang Valley, Manali"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "Lunch at Solang",
+            "category": "food",
+            "notes": "Maggi and hot chai at the dhabas is part of the experience."
+          },
+          {
+            "slot": "evening",
+            "time": "18:30",
+            "title": "Mall Road evening",
+            "category": "activity",
+            "notes": "Shop for woollens and Himachali caps, and grab a hot gulab jamun.",
+            "place": "Mall Road, Manali"
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Hot springs and a waterfall walk",
+        "summary": "Vashisht's hot baths, a walk through orchards to Jogini Falls and live music at night.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/29494184/pexels-photo-29494184.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Vashisht hot springs and temple",
+            "category": "activity",
+            "notes": "Natural hot water baths beside the temple, a short ride from town.",
+            "place": "Vashisht Temple, Manali"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Walk to Jogini Falls",
+            "category": "activity",
+            "notes": "About 1.5 hours up and back from Vashisht through apple orchards. Wear good shoes.",
+            "place": "Jogini Waterfall, Vashisht, Manali"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch by the Beas river",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "16:00",
+            "title": "Club House or Van Vihar",
+            "category": "activity",
+            "notes": "Easy afternoon: a riverside park under deodar trees, or the old Club House.",
+            "place": "Van Vihar, Manali"
+          },
+          {
+            "slot": "evening",
+            "time": "19:30",
+            "title": "Live music in Old Manali",
+            "category": "food",
+            "notes": "Several cafés have live music on most evenings in season."
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Into the Parvati valley",
+        "summary": "A riverside drive to Kasol, Israeli food and the hot springs of Manikaran.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/29494585/pexels-photo-29494585.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Ex Route Adventures / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Drive to Kasol",
+            "category": "transport",
+            "notes": "About 3 to 3.5 hours (75 km) via Bhuntar, along the Beas and then the Parvati river."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch in Kasol",
+            "category": "food",
+            "notes": "Kasol is known for Israeli food: try shakshuka, falafel and hummus."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Manikaran Sahib",
+            "category": "activity",
+            "notes": "A gurudwara and temple by natural hot springs, 4 km from Kasol. Free langar, and cover your head inside.",
+            "place": "Gurudwara Manikaran Sahib"
+          },
+          {
+            "slot": "evening",
+            "time": "19:00",
+            "title": "Riverside evening in Kasol",
+            "category": "activity"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "A forest walk to Chalal",
+        "summary": "Pine forest by the river, a slow breakfast, then the overnight bus home.",
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Walk to Chalal village",
+            "category": "activity",
+            "notes": "About 30 minutes each way: over the bridge from Kasol and through a pine forest by the river.",
+            "place": "Chalal, Kasol, Himachal Pradesh"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Breakfast at a Chalal café",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Last stroll and souvenirs in Kasol",
+            "category": "activity"
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Bus back to Delhi",
+            "category": "transport",
+            "notes": "Overnight buses leave from Kasol and Bhuntar in the evening (about 12 hours). Book a day ahead."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rajasthan: Jaipur, Jodhpur and Udaipur in 6 days",
+    "description": "Forts and palaces across three cities: the Pink City, the Blue City and the City of Lakes, with a stop at the Ranakpur Jain temple on the way to Udaipur. Best from October to March.",
+    "bestTime": "Oct – Mar",
+    "pace": "Packed",
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/9902399/pexels-photo-9902399.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/38957179/pexels-photo-38957179.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Xaptured / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/39567970/pexels-photo-39567970.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Ravi Mittal / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/797824/pexels-photo-797824.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "flashing Moment / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Jaipur, Rajasthan",
+        "name": "Jaipur",
+        "nights": 2,
+        "stay": {
+          "name": "Stay near the Old City or C-Scheme",
+          "notes": "Close to the forts and bazaars. A heritage haveli is worth it for at least one night in Rajasthan."
+        }
+      },
+      {
+        "query": "Jodhpur, Rajasthan",
+        "name": "Jodhpur",
+        "nights": 1,
+        "stay": {
+          "name": "Stay in the old city below Mehrangarh",
+          "notes": "Guesthouses around the clock tower have rooftop views of the fort."
+        },
+        "getThere": "5–6 h by train or road"
+      },
+      {
+        "query": "Udaipur, Rajasthan",
+        "name": "Udaipur",
+        "nights": 2,
+        "stay": {
+          "name": "Stay near Lake Pichola (Lal Ghat or Hanuman Ghat)",
+          "notes": "Walking distance to the City Palace and the ghats; ask for a lake-view room."
+        },
+        "getThere": "6 h drive, with a stop at Ranakpur"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "The Pink City",
+        "summary": "The City Palace, Jantar Mantar, Hawa Mahal and an evening in the old bazaars.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/9902399/pexels-photo-9902399.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "title": "Arrive in Jaipur",
+            "category": "transport"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:30",
+            "title": "Lunch: Rajasthani thali",
+            "category": "food",
+            "notes": "Dal baati churma, gatte ki sabzi and ker sangri."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "City Palace and Jantar Mantar",
+            "category": "activity",
+            "notes": "Next to each other in the old city. The composite ticket covers Jantar Mantar, Hawa Mahal and Amer.",
+            "place": "City Palace, Jaipur"
+          },
+          {
+            "slot": "afternoon",
+            "time": "16:30",
+            "title": "Hawa Mahal",
+            "category": "activity",
+            "notes": "Best seen from the cafés across the road, with the light on its face.",
+            "place": "Hawa Mahal, Jaipur"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Johari and Bapu Bazaar",
+            "category": "activity",
+            "notes": "Block-printed fabrics, juttis and silver. Bargain politely.",
+            "place": "Johari Bazaar, Jaipur"
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Amer Fort and a Nahargarh sunset",
+        "summary": "Jaipur's great hill fort at opening time, a stepwell, and the whole city lit up below Nahargarh.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/34927925/pexels-photo-34927925.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Abhinav Sharma / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Amer Fort",
+            "category": "activity",
+            "notes": "Go at opening to beat the crowds and the heat. Allow 2 to 3 hours.",
+            "place": "Amer Fort, Jaipur"
+          },
+          {
+            "slot": "morning",
+            "time": "11:00",
+            "title": "Panna Meena ka Kund",
+            "category": "activity",
+            "notes": "A beautiful stepwell 5 minutes' walk from Amer.",
+            "place": "Panna Meena ka Kund, Amer"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch and Jal Mahal stop",
+            "category": "food",
+            "notes": "Jal Mahal, the palace in the lake, is a quick photo stop on the road back.",
+            "place": "Jal Mahal, Jaipur"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Albert Hall Museum",
+            "category": "activity",
+            "place": "Albert Hall Museum, Jaipur"
+          },
+          {
+            "slot": "evening",
+            "time": "17:30",
+            "title": "Sunset at Nahargarh Fort",
+            "category": "activity",
+            "notes": "The best view over Jaipur. Stay for the city lights coming on.",
+            "place": "Nahargarh Fort, Jaipur"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "The Blue City",
+        "summary": "Up to Mehrangarh, one of India's finest forts, and dinner on a rooftop facing it.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/797824/pexels-photo-797824.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "flashing Moment / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "06:00",
+            "title": "Train or drive to Jodhpur",
+            "category": "transport",
+            "notes": "About 5 to 6 hours by train or road. Morning trains get you in by lunch."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch near the clock tower",
+            "category": "food",
+            "notes": "Try a mirchi vada and a makhaniya lassi at the old shops around Sardar Market.",
+            "place": "Ghanta Ghar Clock Tower, Jodhpur"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Mehrangarh Fort",
+            "category": "activity",
+            "notes": "One of India's finest forts. The audio guide is excellent. Allow 2 to 3 hours.",
+            "place": "Mehrangarh Fort, Jodhpur"
+          },
+          {
+            "slot": "evening",
+            "time": "17:30",
+            "title": "Jaswant Thada at sunset",
+            "category": "activity",
+            "notes": "A white marble memorial just below the fort, beautiful in the evening light.",
+            "place": "Jaswant Thada, Jodhpur"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Rooftop dinner facing the fort",
+            "category": "food",
+            "notes": "Mehrangarh is lit up at night."
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Ranakpur on the way to Udaipur",
+        "summary": "1,444 carved marble pillars, then the lakes of Udaipur at dusk.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/26613224/pexels-photo-26613224.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Hemant Singh Chauhan / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:30",
+            "title": "Drive to Udaipur via Ranakpur",
+            "category": "transport",
+            "notes": "About 6 hours with the stop. A hired car is easiest: buses don't stop at Ranakpur."
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:00",
+            "title": "Ranakpur Jain Temple",
+            "category": "activity",
+            "notes": "1,444 carved marble pillars, no two alike. Open to visitors from 12 PM; no leather inside.",
+            "place": "Ranakpur Jain Temple"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:30",
+            "title": "Lunch at Ranakpur",
+            "category": "food"
+          },
+          {
+            "slot": "evening",
+            "time": "18:30",
+            "title": "Evening at Gangaur Ghat",
+            "category": "activity",
+            "notes": "Watch the lake at dusk. The Dharohar folk dance show at Bagore ki Haveli starts around 7 PM.",
+            "place": "Gangaur Ghat, Udaipur"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Palaces on Lake Pichola",
+        "summary": "The City Palace, the old town's lanes and a sunset boat ride on the lake.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/39567970/pexels-photo-39567970.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Ravi Mittal / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:30",
+            "title": "City Palace",
+            "category": "activity",
+            "notes": "The largest palace complex in Rajasthan, right on Lake Pichola. Allow 2 to 3 hours.",
+            "place": "City Palace, Udaipur"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch by the lake",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Jagdish Temple and the old city lanes",
+            "category": "activity",
+            "place": "Jagdish Temple, Udaipur"
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Sunset boat ride on Lake Pichola",
+            "category": "activity",
+            "notes": "Boats leave from the City Palace jetty and pass Jag Mandir and the Lake Palace.",
+            "place": "Lake Pichola, Udaipur"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Dinner with a lake view",
+            "category": "food"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Gardens and Fateh Sagar",
+        "summary": "A slow last morning among fountains and lakes before heading home.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/39077260/pexels-photo-39077260.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Saheliyon ki Bari",
+            "category": "activity",
+            "notes": "A garden of fountains and lotus pools built for the royal ladies.",
+            "place": "Saheliyon Ki Bari, Udaipur"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Fateh Sagar Lake",
+            "category": "activity",
+            "place": "Fateh Sagar Lake, Udaipur"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Head home",
+            "category": "transport",
+            "notes": "Udaipur airport is about 30 minutes from the old city. Trains to Jaipur and Delhi leave from Udaipur City station."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kerala in 6 days",
+    "description": "Old Fort Kochi, the tea hills of Munnar, the spice forests of Thekkady and a night on a houseboat in the Alleppey backwaters. Best from September to March.",
+    "bestTime": "Sep – Mar",
+    "pace": "Moderate",
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/37646931/pexels-photo-37646931.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Prince Tanwar / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/30708236/pexels-photo-30708236.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/12593493/pexels-photo-12593493.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Mohammed Nasim / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Fort Kochi, Kerala",
+        "name": "Fort Kochi",
+        "nights": 1,
+        "stay": {
+          "name": "Heritage homestay in Fort Kochi",
+          "notes": "The old town is small and walkable; many homestays are in old Portuguese and Dutch houses."
+        }
+      },
+      {
+        "query": "Munnar, Kerala",
+        "name": "Munnar",
+        "nights": 2,
+        "stay": {
+          "name": "Stay among the tea estates outside Munnar town",
+          "notes": "The views are better a few kilometres out of town, around Chithirapuram or Pallivasal."
+        },
+        "getThere": "4 h drive up into the hills"
+      },
+      {
+        "query": "Thekkady, Kerala",
+        "name": "Thekkady",
+        "nights": 1,
+        "stay": {
+          "name": "Stay near Kumily, by the Periyar reserve",
+          "notes": "Close to the reserve's gate, the spice shops and the cultural shows."
+        },
+        "getThere": "3 h drive through cardamom country"
+      },
+      {
+        "query": "Alappuzha, Kerala",
+        "name": "Alleppey",
+        "nights": 1,
+        "stay": {
+          "name": "Overnight houseboat on the backwaters",
+          "notes": "Check-in is around noon and check-out around 9 AM, with meals on board. Pick a government-approved operator.",
+          "checkInTime": "12:00",
+          "checkOutTime": "09:00"
+        },
+        "getThere": "4 h drive down to the backwaters"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Old Fort Kochi",
+        "summary": "Churches, spice shops, the Chinese fishing nets at sunset and a Kathakali show.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/12593493/pexels-photo-12593493.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Mohammed Nasim / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "title": "Arrive in Kochi",
+            "category": "transport",
+            "notes": "Kochi airport (COK) to Fort Kochi is about 1 hour 15 minutes by taxi."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "St Francis Church and Santa Cruz Basilica",
+            "category": "activity",
+            "notes": "Vasco da Gama was first buried at St Francis, one of India's oldest European churches.",
+            "place": "St. Francis Church, Fort Kochi"
+          },
+          {
+            "slot": "afternoon",
+            "time": "16:00",
+            "title": "Jew Town and the Mattancherry Palace",
+            "category": "activity",
+            "notes": "Antique and spice shops, and the 1568 Paradesi Synagogue (closed Fridays and Saturdays).",
+            "place": "Mattancherry Palace, Kochi"
+          },
+          {
+            "slot": "evening",
+            "time": "17:45",
+            "title": "Chinese fishing nets at sunset",
+            "category": "activity",
+            "notes": "On the Fort Kochi beachfront. The fishermen will often let you help haul a net.",
+            "place": "Chinese Fishing Nets, Fort Kochi"
+          },
+          {
+            "slot": "evening",
+            "time": "19:30",
+            "title": "Kathakali show and Kerala dinner",
+            "category": "food",
+            "notes": "Shows start around 6 PM; come early to watch the make-up being done. Then try appam with stew or a fish moilee.",
+            "place": "Kerala Kathakali Centre, Fort Kochi"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Up into the tea hills",
+        "summary": "Waterfalls on the road to Munnar and a cup at the Tea Museum.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/30121290/pexels-photo-30121290.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Aravind P.S / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive to Munnar",
+            "category": "transport",
+            "notes": "About 4 to 4.5 hours. The road climbs through spice country and tea estates."
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Cheeyappara and Valara waterfalls",
+            "category": "activity",
+            "notes": "Right beside the road on the way up: a good stretch break.",
+            "place": "Cheeyappara Waterfalls, Kerala"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch in Munnar",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Tea Museum",
+            "category": "activity",
+            "notes": "See how tea is made, from leaf to cup, with a tasting at the end. Closed Mondays.",
+            "place": "KDHP Tea Museum, Munnar"
+          },
+          {
+            "slot": "evening",
+            "time": "18:30",
+            "title": "Quiet evening at your stay",
+            "category": "custom",
+            "notes": "Munnar gets cool at night: bring a light jacket."
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Eravikulam and the estates",
+        "summary": "Nilgiri tahr on the grassy hills, Mattupetty's lakes and an evening walk in the tea.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/30708236/pexels-photo-30708236.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:30",
+            "title": "Eravikulam National Park",
+            "category": "activity",
+            "notes": "Home of the Nilgiri tahr, with grassy hills and views of Anamudi peak. Book online; closed for calving around February and March.",
+            "place": "Eravikulam National Park, Munnar"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Lunch",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Mattupetty Dam and Echo Point",
+            "category": "activity",
+            "notes": "A drive through tea estates. Stop at the Kundala lake on the way.",
+            "place": "Mattupetty Dam, Munnar"
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Walk in the tea gardens",
+            "category": "activity",
+            "notes": "Pick any estate path near your stay for the evening light on the hills."
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Spices and Periyar",
+        "summary": "A spice garden, a sadya lunch and a boat ride through the tiger reserve.",
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Drive to Thekkady",
+            "category": "transport",
+            "notes": "About 3 to 3.5 hours through cardamom hills."
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Spice plantation tour",
+            "category": "activity",
+            "notes": "See pepper, cardamom, cinnamon and vanilla growing. Most tours take about an hour.",
+            "place": "Spice plantation, Kumily, Thekkady"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch: Kerala sadya",
+            "category": "food",
+            "notes": "The rice meal on a banana leaf."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Boat ride on Periyar Lake",
+            "category": "activity",
+            "notes": "Run by the forest department inside the tiger reserve: elephants and bison come to the water's edge. Book tickets in advance.",
+            "place": "Periyar Lake boating, Thekkady"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Kalaripayattu show",
+            "category": "activity",
+            "notes": "Kerala's martial art, performed in the evenings at Kumily.",
+            "place": "Kadathanadan Kalari Centre, Kumily"
+          }
+        ]
+      },
+      {
+        "stop": 3,
+        "title": "A night on the backwaters",
+        "summary": "Board a houseboat at Alleppey and drift past paddy fields and village churches.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/37646931/pexels-photo-37646931.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Prince Tanwar / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive to Alleppey",
+            "category": "transport",
+            "notes": "About 4 hours down from the hills to the backwaters."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Houseboat lunch on board",
+            "category": "food",
+            "notes": "Fresh Karimeen (pearl spot fish) is the speciality."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Cruise the backwaters",
+            "category": "activity",
+            "notes": "Past paddy fields, village churches and coconut groves. Boats anchor by 5:30 PM."
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Sunset on the water",
+            "category": "activity"
+          }
+        ]
+      },
+      {
+        "stop": 3,
+        "title": "Marari beach and home",
+        "summary": "Breakfast on the water, a quiet beach morning, then the airport.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/41446427/pexels-photo-41446427.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:00",
+            "title": "Breakfast on the houseboat",
+            "category": "food"
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Marari beach",
+            "category": "activity",
+            "notes": "A quiet fishing-village beach 30 minutes from Alleppey.",
+            "place": "Marari Beach, Mararikulam"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Head to Kochi airport",
+            "category": "transport",
+            "notes": "About 2 hours from Alleppey."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rishikesh in 3 days",
+    "description": "The Ganga aarti, rafting on the river, a sunrise above the Himalayan foothills and plenty of time for yoga and cafés. Rafting runs from about September to June.",
+    "bestTime": "Sep – Jun",
+    "pace": "Easy",
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/38044214/pexels-photo-38044214.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/7542627/pexels-photo-7542627.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Manik Mandal / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/18887232/pexels-photo-18887232.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Soubhagya Maharana / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/36123978/pexels-photo-36123978.jpeg?auto=compress&cs=tinysrgb&w=1260",
+        "credit": "Capturing Rishikesh / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Rishikesh, Uttarakhand",
+        "name": "Rishikesh",
+        "nights": 2,
+        "stay": {
+          "name": "Stay near Laxman Jhula or Tapovan",
+          "notes": "Cafés, yoga schools and the river are all on foot. Rishikesh is vegetarian and alcohol-free."
+        }
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "The Ganga aarti",
+        "summary": "Cafés by the river, the Beatles Ashram and the evening aarti at Parmarth Niketan.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/18887232/pexels-photo-18887232.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Soubhagya Maharana / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "title": "Arrive in Rishikesh",
+            "category": "transport",
+            "notes": "About 6 hours from Delhi by road or 5 hours by train to Haridwar or Yog Nagari Rishikesh. Dehradun airport is 45 minutes away."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch at a riverside café",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Beatles Ashram",
+            "category": "activity",
+            "notes": "Where the Beatles stayed in 1968, now covered in murals. Small entry fee.",
+            "place": "Beatles Ashram, Rishikesh"
+          },
+          {
+            "slot": "evening",
+            "time": "17:30",
+            "title": "Ganga aarti at Parmarth Niketan",
+            "category": "activity",
+            "notes": "The evening aarti on the ghat at Swarg Ashram. Arrive 30 minutes early to sit near the front.",
+            "place": "Parmarth Niketan, Rishikesh"
+          },
+          {
+            "slot": "evening",
+            "time": "19:30",
+            "title": "Dinner and a walk across Ram Jhula",
+            "category": "food",
+            "place": "Ram Jhula, Rishikesh"
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Yoga and the rapids",
+        "summary": "A morning class, 16 km of rapids from Shivpuri and a waterfall to cool off.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/7542627/pexels-photo-7542627.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Manik Mandal / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:00",
+            "title": "Yoga class",
+            "category": "activity",
+            "notes": "Most schools run drop-in morning classes; around ₹300 to ₹500."
+          },
+          {
+            "slot": "morning",
+            "time": "09:30",
+            "title": "River rafting from Shivpuri",
+            "category": "activity",
+            "notes": "16 km of rapids back to Rishikesh, about 2.5 to 3 hours. Book with a licensed operator; it includes the ride to the start.",
+            "place": "Shivpuri rafting, Rishikesh"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch and rest",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "16:00",
+            "title": "Neer Garh waterfall",
+            "category": "activity",
+            "notes": "A short walk up from the road near Laxman Jhula, with pools to cool off in.",
+            "place": "Neer Garh Waterfall, Rishikesh"
+          },
+          {
+            "slot": "evening",
+            "time": "19:00",
+            "title": "Café evening in Tapovan",
+            "category": "food",
+            "notes": "Live music at several cafés most nights."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Sunrise at Kunjapuri",
+        "summary": "Himalayan peaks at dawn, a last stroll through the bazaar and home.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/36123978/pexels-photo-36123978.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Capturing Rishikesh / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "05:00",
+            "title": "Sunrise at Kunjapuri Temple",
+            "category": "activity",
+            "notes": "About 1 hour's drive up. On a clear morning you can see the snow peaks of the Garhwal Himalaya.",
+            "place": "Kunjapuri Devi Temple, Uttarakhand"
+          },
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Breakfast back in town",
+            "category": "food"
+          },
+          {
+            "slot": "morning",
+            "time": "11:00",
+            "title": "Triveni Ghat and the bazaar",
+            "category": "activity",
+            "notes": "Pick up rudraksha beads, books and woven shawls.",
+            "place": "Triveni Ghat, Rishikesh"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Head home",
+            "category": "transport"
+          }
+        ]
+      }
+    ]
+  }
+]

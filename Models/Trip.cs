@@ -47,6 +47,23 @@ namespace TheWanderLustWebAPI.Models
         /// </summary>
         public string? PackageJson { get; set; }
 
+        /// <summary>
+        /// A ready-made trip: a full plan Wayraa made for anyone to look at
+        /// and follow (Explore's "Ready-made trips" row, opened through its
+        /// public link). Added by ReadyMadeSeeder, not from the app. Its
+        /// dates only order the days: people see "Day 1", "Day 2".
+        /// </summary>
+        public bool IsReadyMade { get; set; }
+
+        /// <summary>Ready-made trips: how many times people copied it into their own trips.</summary>
+        public int ReadyMadeCopies { get; set; }
+
+        /// <summary>
+        /// Ready-made trips: photos, best time, pace, travel between stops and
+        /// each day's title and photo, as JSON. See <see cref="TripIdea"/>.
+        /// </summary>
+        public string? IdeaJson { get; set; }
+
         public string Status
         {
             get

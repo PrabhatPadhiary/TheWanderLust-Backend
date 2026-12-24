@@ -217,6 +217,8 @@ namespace TheWanderLustWebAPI.Controllers
                 trip.Status,
                 trip.CreatedAt,
                 trip.IsAgencyTrip,
+                // On Explore's "Ready-made trips" (see ReadyMadeTripsController).
+                trip.IsReadyMade,
                 // Agency trips: price, inclusions, pickup, contacts, terms (null: none yet).
                 Package = trip.IsAgencyTrip ? TripPackage.Parse(trip.PackageJson) : null,
                 // The agency that made it (agency trips): its card and contact buttons.
@@ -803,20 +805,72 @@ namespace TheWanderLustWebAPI.Controllers
             if (source == null)
                 return NotFound("Trip not found.");
 
+            var name = string.IsNullOrWhiteSpace(dto?.Name) ? $"{source.Name} (copy)" : dto!.Name!.Trim();
+            // An agency reusing a plan for the next group: an agency trip again, with its own link
+            // (unless the app says personal: a copy made in personal mode).
+            var asAgency = dto?.IsAgencyTrip != false && await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value);
+            var trip = await CopyAsync(source, userId.Value, name, ToUtc(dto?.StartDate)?.Date, asAgency);
+
+            return Ok(new { trip.Id, trip.Name, trip.StartDate, trip.EndDate, trip.Status });
+        }
+
+        /// <summary>
+        /// "Use this plan" on a trip idea (Explore's Trip ideas, opened by its
+        /// public link): a copy of it in your trips, starting on the day you
+        /// pick, every day planned. { name, startDate }. Only trip ideas: other
+        /// public links are for looking at. Returns the new trip.
+        /// </summary>
+        [HttpPost("/api/public/trips/{shareId}/use")]
+        public async Task<IActionResult> UseTripIdea(Guid shareId, [FromBody] DuplicateTripDto? dto)
+        {
+            var userId = await GetCurrentUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var source = await _dbContext.Trips
+                .Include(t => t.Destinations)
+                    .ThenInclude(d => d.Places)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.PublicShareId == shareId);
+            if (source == null)
+                return NotFound("This trip link was turned off or replaced.");
+            if (!source.IsReadyMade)
+                return BadRequest("Only trip ideas can be copied from their link.");
+            if (dto?.StartDate == null)
+                return BadRequest("Pick a start date.");
+
+            var name = string.IsNullOrWhiteSpace(dto.Name) ? source.Name : dto.Name!.Trim();
+            var trip = await CopyAsync(source, userId.Value, name, ToUtc(dto.StartDate)?.Date, asAgency: false);
+            // The cover photo is the idea's own picture (Google's would be the stop's anyway).
+            if (TripIdea.Parse(source.IdeaJson)?.Photos.FirstOrDefault()?.Url is string cover)
+            {
+                trip.CoverPhotoUrl = cover;
+                await _dbContext.SaveChangesAsync();
+            }
+            await _dbContext.Trips.Where(t => t.Id == source.Id)
+                .ExecuteUpdateAsync(t => t.SetProperty(x => x.ReadyMadeCopies, x => x.ReadyMadeCopies + 1));
+
+            return Ok(new { trip.Id, trip.Name, trip.StartDate, trip.EndDate, trip.Status });
+        }
+
+        /// <summary>
+        /// A copy of source owned by userId: its stops, saved places, checklist
+        /// (all unticked) and, given a start date, the itinerary moved to the
+        /// new dates (without one, no dates and no itinerary). Saved.
+        /// </summary>
+        private async Task<Trip> CopyAsync(Trip source, Guid userId, string name, DateTime? newStart, bool asAgency)
+        {
+            if (name.Length > 200) name = name[..200];
             // How far every date moves: from the old start to the new one.
-            var newStart = ToUtc(dto?.StartDate)?.Date;
             TimeSpan? shift = newStart != null && source.StartDate != null
                 ? newStart.Value - source.StartDate.Value.Date
                 : null;
             DateTime? Move(DateTime? d) => d == null || shift == null ? null : DateTime.SpecifyKind(d.Value + shift.Value, DateTimeKind.Utc);
 
-            var name = string.IsNullOrWhiteSpace(dto?.Name) ? $"{source.Name} (copy)" : dto!.Name!.Trim();
-            if (name.Length > 200) name = name[..200];
-
             var trip = new Trip
             {
                 Id = Guid.NewGuid(),
-                UserId = userId.Value,
+                UserId = userId,
                 Name = name,
                 Description = source.Description,
                 StartDate = shift != null ? Move(source.StartDate) : null,
@@ -831,9 +885,7 @@ namespace TheWanderLustWebAPI.Controllers
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
-            // An agency reusing a plan for the next group: an agency trip again, with its own link
-            // (unless the app says personal: a copy made in personal mode).
-            if (dto?.IsAgencyTrip != false && await _dbContext.AgencyProfiles.AnyAsync(a => a.UserId == userId.Value))
+            if (asAgency)
             {
                 trip.IsAgencyTrip = true;
                 trip.PublicShareId = Guid.NewGuid();
@@ -843,7 +895,7 @@ namespace TheWanderLustWebAPI.Controllers
             {
                 Id = Guid.NewGuid(),
                 TripId = trip.Id,
-                UserId = userId.Value,
+                UserId = userId,
                 Role = "owner",
                 JoinedAt = DateTime.UtcNow
             });
@@ -882,6 +934,12 @@ namespace TheWanderLustWebAPI.Controllers
                         Longitude = p.Longitude,
                         CoordinatesAt = p.CoordinatesAt,
                         Notes = p.Notes,
+                        IsCustom = p.IsCustom,
+                        // A stay keeps its nights, moved with the trip (no booking details: those were someone's own).
+                        CheckIn = Move(p.CheckIn),
+                        CheckOut = Move(p.CheckOut),
+                        CheckInTime = p.CheckInTime,
+                        CheckOutTime = p.CheckOutTime,
                         CreatedAt = p.CreatedAt
                     };
                     placeIds[p.Id] = place.Id;
@@ -894,7 +952,7 @@ namespace TheWanderLustWebAPI.Controllers
             if (shift != null)
             {
                 var items = await _dbContext.ItineraryItems.AsNoTracking()
-                    .Where(i => i.TripId == id).ToListAsync();
+                    .Where(i => i.TripId == source.Id).ToListAsync();
                 foreach (var i in items)
                 {
                     if (!stopIds.TryGetValue(i.DestinationId, out var stopId)) continue;
@@ -912,13 +970,15 @@ namespace TheWanderLustWebAPI.Controllers
                         Notes = i.Notes,
                         Slot = i.Slot,
                         SortOrder = i.SortOrder,
+                        // Check-in / check-out stay tied to the copied stay's nights.
+                        StayRole = i.TripPlaceId != null && placeIds.ContainsKey(i.TripPlaceId.Value) ? i.StayRole : null,
                         CreatedAt = DateTime.UtcNow
                     });
                 }
             }
 
             var checklist = await _dbContext.TripChecklistItems.AsNoTracking()
-                .Where(c => c.TripId == id).ToListAsync();
+                .Where(c => c.TripId == source.Id).ToListAsync();
             foreach (var c in checklist)
             {
                 _dbContext.TripChecklistItems.Add(new TripChecklistItem
@@ -929,15 +989,14 @@ namespace TheWanderLustWebAPI.Controllers
                     Category = c.Category,
                     DueDate = Move(c.DueDate),
                     IsCompleted = false,
-                    CreatedByUserId = userId.Value,
+                    CreatedByUserId = userId,
                     CreatedAt = DateTime.UtcNow,
                     Order = c.Order
                 });
             }
 
             await _dbContext.SaveChangesAsync();
-
-            return Ok(new { trip.Id, trip.Name, trip.StartDate, trip.EndDate, trip.Status });
+            return trip;
         }
 
         [HttpDelete("{id}")]

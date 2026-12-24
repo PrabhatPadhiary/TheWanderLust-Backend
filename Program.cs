@@ -82,6 +82,8 @@ builder.Services.AddSingleton<ChecklistReminderSignal>();
 builder.Services.AddHostedService<ChecklistReminderWorker>();
 // "How was your trip? Share your story", the day after a trip ends.
 builder.Services.AddHostedService<StoryPromptWorker>();
+// Wayraa's ready-made trips (Data/ready-made-trips.json): added once, at start.
+builder.Services.AddHostedService<ReadyMadeSeeder>();
 // Saved coordinates: refreshed when opened, deleted after Google's 30 days.
 // (Not while developing: the local API uses the live database.)
 builder.Services.AddScoped<PlaceCoordinates>();

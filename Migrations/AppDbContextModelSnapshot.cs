@@ -680,7 +680,13 @@ namespace TheWanderLustWebAPI.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("IdeaJson")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsAgencyTrip")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsReadyMade")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -697,6 +703,9 @@ namespace TheWanderLustWebAPI.Migrations
 
                     b.Property<Guid?>("PublicShareId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ReadyMadeCopies")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("timestamp with time zone");

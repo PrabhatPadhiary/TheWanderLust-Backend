@@ -132,12 +132,21 @@ namespace TheWanderLustWebAPI.Controllers
             };
 
             var agency = await AgencyController.ForTripAsync(_dbContext, trip, ct);
+            var idea = trip.IsReadyMade ? TripIdea.Parse(trip.IdeaJson) : null;
 
             return Ok(new
             {
                 trip.Name,
                 trip.Description,
                 trip.IsAgencyTrip,
+                // A trip idea (ready-made): the page shows "Day 1", "Day 2", not its dates.
+                trip.IsReadyMade,
+                // Trip ideas: photos, best time, pace, travel between stops, each day's title and photo.
+                Idea = idea,
+                // Trip ideas: their page on the website, wayraa.com/trips/<slug>.
+                Slug = trip.IsReadyMade ? TripIdeaSlug.For(trip.Name) : null,
+                // Trip ideas: "Use this plan" from their page (api/public/trips/{shareId}/use).
+                ShareId = trip.IsReadyMade ? trip.PublicShareId : null,
                 // The agency that made it (agency trips): header and contact buttons.
                 Agency = AgencyController.Card(agency),
                 // Agency trips: customers can join from here for live updates.
@@ -146,7 +155,8 @@ namespace TheWanderLustWebAPI.Controllers
                 Package = trip.IsAgencyTrip ? TripPackage.Parse(trip.PackageJson) : null,
                 trip.StartDate,
                 trip.EndDate,
-                CoverPhotoUrl = PlacePhotoLinks.Cover(Request, trip),
+                // Trip ideas: our own photo (free), not the stop's Google one.
+                CoverPhotoUrl = idea?.Photos.FirstOrDefault()?.Url ?? PlacePhotoLinks.Cover(Request, trip),
                 PrimaryDestinationId = (trip.Destinations.FirstOrDefault(d => d.Id == trip.PrimaryDestinationId) ?? stops.FirstOrDefault())?.Id,
                 Destinations = stops.Select(d => new
                 {
@@ -189,6 +199,42 @@ namespace TheWanderLustWebAPI.Controllers
                 }),
             });
         }
+
+        /// <summary>
+        /// A trip idea by its web address (wayraa.com/trips/&lt;slug&gt;): the
+        /// same as its public link gives. 404 for anything that isn't one.
+        /// </summary>
+        [HttpGet("api/public/trip-ideas/{slug}")]
+        [AllowAnonymous]
+        [EnableRateLimiting(RateLimits.Google)]
+        public async Task<IActionResult> GetIdea(string slug, CancellationToken ct)
+        {
+            var ideas = await TripIdeaLinksAsync(_dbContext, _cache, ct);
+            var match = ideas.FirstOrDefault(i => i.Slug == slug.ToLowerInvariant());
+            if (match == null) return NotFound("There's no trip idea here.");
+            return await Get(match.ShareId, ct);
+        }
+
+        /// <summary>Every trip idea's slug, share id and last change (a few, cached briefly).</summary>
+        internal static async Task<List<TripIdeaLink>> TripIdeaLinksAsync(AppDbContext db, IMemoryCache cache, CancellationToken ct)
+        {
+            if (cache.TryGetValue("trip-ideas:links", out List<TripIdeaLink>? links) && links != null) return links;
+            var rows = await db.Trips.AsNoTracking()
+                .Where(t => t.IsReadyMade && t.PublicShareId != null)
+                .OrderBy(t => t.CreatedAt)
+                .Select(t => new { t.Name, ShareId = t.PublicShareId!.Value, t.UpdatedAt })
+                .ToListAsync(ct);
+            links = rows
+                .Select(r => new TripIdeaLink(TripIdeaSlug.For(r.Name), r.ShareId, r.UpdatedAt))
+                .Where(l => l.Slug.Length > 0)
+                // Two ideas with the same name: the first keeps the address.
+                .GroupBy(l => l.Slug).Select(g => g.First())
+                .ToList();
+            cache.Set("trip-ideas:links", links, TimeSpan.FromMinutes(5));
+            return links;
+        }
+
+        internal record TripIdeaLink(string Slug, Guid ShareId, DateTime UpdatedAt);
 
         /// <summary>
         /// Signed in: { tripId } if you're on this trip (the app then opens it),
