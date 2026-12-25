@@ -17,8 +17,9 @@ namespace TheWanderLustWebAPI.Controllers
     [ApiController]
     public class ReadyMadeTripsController : ControllerBase
     {
-        private const int MaxListed = 30;
-        private const string ListCacheKey = "ready-made:list";
+        // All of them (the app and website order and filter them): a safety cap only.
+        private const int MaxListed = 200;
+        internal const string ListCacheKey = "ready-made:list";
         private static readonly TimeSpan ListFor = TimeSpan.FromMinutes(5);
 
         private readonly AppDbContext _dbContext;
@@ -64,6 +65,8 @@ namespace TheWanderLustWebAPI.Controllers
                     t.Description,
                     Days = DayCount(t),
                     Stops = stops.Select(d => d.Name),
+                    // Its stops' Google places: a destination's page shows the ideas that go there.
+                    StopPlaceIds = stops.Select(d => d.GooglePlaceId).Distinct(),
                     // Our own photo; the main stop's Google photo only if there's none.
                     CoverPhotoUrl = idea?.Photos.FirstOrDefault()?.Url ?? PlacePhotoLinks.Cover(Request, t),
                     BestTime = idea?.BestTime,

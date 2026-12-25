@@ -218,7 +218,7 @@ namespace TheWanderLustWebAPI.Controllers
         /// <summary>Every trip idea's slug, share id and last change (a few, cached briefly).</summary>
         internal static async Task<List<TripIdeaLink>> TripIdeaLinksAsync(AppDbContext db, IMemoryCache cache, CancellationToken ct)
         {
-            if (cache.TryGetValue("trip-ideas:links", out List<TripIdeaLink>? links) && links != null) return links;
+            if (cache.TryGetValue(IdeaLinksCacheKey, out List<TripIdeaLink>? links) && links != null) return links;
             var rows = await db.Trips.AsNoTracking()
                 .Where(t => t.IsReadyMade && t.PublicShareId != null)
                 .OrderBy(t => t.CreatedAt)
@@ -230,9 +230,11 @@ namespace TheWanderLustWebAPI.Controllers
                 // Two ideas with the same name: the first keeps the address.
                 .GroupBy(l => l.Slug).Select(g => g.First())
                 .ToList();
-            cache.Set("trip-ideas:links", links, TimeSpan.FromMinutes(5));
+            cache.Set(IdeaLinksCacheKey, links, TimeSpan.FromMinutes(5));
             return links;
         }
+
+        internal const string IdeaLinksCacheKey = "trip-ideas:links";
 
         internal record TripIdeaLink(string Slug, Guid ShareId, DateTime UpdatedAt);
 

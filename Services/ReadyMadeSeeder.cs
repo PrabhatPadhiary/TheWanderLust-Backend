@@ -1,6 +1,7 @@
 #nullable enable
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using TheWanderLustWebAPI.Context;
 using TheWanderLustWebAPI.Models;
 
@@ -37,15 +38,17 @@ namespace TheWanderLustWebAPI.Services
         private readonly IWebHostEnvironment _env;
         private readonly IConfiguration _config;
         private readonly ILogger<ReadyMadeSeeder> _logger;
+        private readonly IMemoryCache _cache;
 
         public ReadyMadeSeeder(IServiceProvider services, GooglePlacesClient places, IWebHostEnvironment env,
-            IConfiguration config, ILogger<ReadyMadeSeeder> logger)
+            IConfiguration config, ILogger<ReadyMadeSeeder> logger, IMemoryCache cache)
         {
             _services = services;
             _places = places;
             _env = env;
             _config = config;
             _logger = logger;
+            _cache = cache;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -100,6 +103,11 @@ namespace TheWanderLustWebAPI.Services
                         _logger.LogWarning(ex, "Couldn't add the ready-made trip {Name}", plan.Name);
                     }
                 }
+
+                // Lists asked for while the trips were being added are out of date:
+                // the next request reads them again (Explore, /trips, the sitemap).
+                _cache.Remove(Controllers.ReadyMadeTripsController.ListCacheKey);
+                _cache.Remove(Controllers.PublicTripsController.IdeaLinksCacheKey);
             }
             catch (OperationCanceledException)
             {
