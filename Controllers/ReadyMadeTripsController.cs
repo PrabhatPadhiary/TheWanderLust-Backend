@@ -70,6 +70,7 @@ namespace TheWanderLustWebAPI.Controllers
                     // Our own photo; the main stop's Google photo only if there's none.
                     CoverPhotoUrl = idea?.Photos.FirstOrDefault()?.Url ?? PlacePhotoLinks.Cover(Request, t),
                     BestTime = idea?.BestTime,
+                    Cost = idea?.Cost,
                     Copies = t.ReadyMadeCopies,
                 };
             }));

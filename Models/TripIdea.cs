@@ -17,6 +17,8 @@ namespace TheWanderLustWebAPI.Models
         public string? BestTime { get; set; }
         /// <summary>"Easy", "Moderate", "Packed".</summary>
         public string? Pace { get; set; }
+        /// <summary>About what it costs a person (stays, food, local travel; getting there extra).</summary>
+        public TripIdeaCost? Cost { get; set; }
         /// <summary>The header's photos, first one the cover.</summary>
         public List<TripIdeaPhoto> Photos { get; set; } = new();
         /// <summary>Per stop, in route order: how to get there from the one before ("3 h drive"); null for the first.</summary>
@@ -37,6 +39,13 @@ namespace TheWanderLustWebAPI.Models
         }
 
         public string ToJson() => JsonSerializer.Serialize(this, Json);
+    }
+
+    /// <summary>A rough range per person, in rupees: { min: 12000, max: 22000 }.</summary>
+    public class TripIdeaCost
+    {
+        public int Min { get; set; }
+        public int Max { get; set; }
     }
 
     public class TripIdeaPhoto

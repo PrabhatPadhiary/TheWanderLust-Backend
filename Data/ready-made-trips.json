@@ -4,6 +4,10 @@
     "description": "North Goa's beaches and forts, a day down south at Palolem, and the old Portuguese side of Goa before you fly out. Best from November to February.",
     "bestTime": "Nov – Feb",
     "pace": "Easy",
+    "cost": {
+      "min": 12000,
+      "max": 22000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/32262468/pexels-photo-32262468.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -220,6 +224,10 @@
     "description": "Snow at Solang and Sissu, old Manali's cafés and temples, then the Parvati valley: Kasol, Manikaran and a forest walk to Chalal. Most people come by the overnight bus from Delhi.",
     "bestTime": "Mar – Jun, Oct – Dec",
     "pace": "Moderate",
+    "cost": {
+      "min": 12000,
+      "max": 20000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/11538476/pexels-photo-11538476.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -484,6 +492,10 @@
     "description": "Forts and palaces across three cities: the Pink City, the Blue City and the City of Lakes, with a stop at the Ranakpur Jain temple on the way to Udaipur. Best from October to March.",
     "bestTime": "Oct – Mar",
     "pace": "Packed",
+    "cost": {
+      "min": 25000,
+      "max": 40000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/9902399/pexels-photo-9902399.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -806,6 +818,10 @@
     "description": "Old Fort Kochi, the tea hills of Munnar, the spice forests of Thekkady and a night on a houseboat in the Alleppey backwaters. Best from September to March.",
     "bestTime": "Sep – Mar",
     "pace": "Moderate",
+    "cost": {
+      "min": 25000,
+      "max": 40000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/37646931/pexels-photo-37646931.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -1122,6 +1138,10 @@
     "description": "The Ganga aarti, rafting on the river, a sunrise above the Himalayan foothills and plenty of time for yoga and cafés. Rafting runs from about September to June.",
     "bestTime": "Sep – Jun",
     "pace": "Easy",
+    "cost": {
+      "min": 6000,
+      "max": 12000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/38044214/pexels-photo-38044214.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -1291,6 +1311,10 @@
     "description": "Leh's monasteries and palace, over Khardung La to the dunes of Nubra, then the blue of Pangong Tso. Two easy days in Leh first, so the altitude doesn't catch you out.",
     "bestTime": "May – Sep",
     "pace": "Moderate",
+    "cost": {
+      "min": 30000,
+      "max": 45000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/14477905/pexels-photo-14477905.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -1627,6 +1651,10 @@
     "description": "Shillong's cafés, the clear water at Dawki, India's cleanest village, waterfalls around Sohra and the double-decker living root bridge. Fly into Guwahati.",
     "bestTime": "Oct – May",
     "pace": "Moderate",
+    "cost": {
+      "min": 18000,
+      "max": 30000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/33769041/pexels-photo-33769041.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -1878,6 +1906,10 @@
     "description": "Cellular Jail in Port Blair, Radhanagar beach and snorkelling at Havelock (Swaraj Dweep), then quiet Neil (Shaheed Dweep). Book the ferries before you go.",
     "bestTime": "Oct – May",
     "pace": "Easy",
+    "cost": {
+      "min": 25000,
+      "max": 40000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/29175703/pexels-photo-29175703.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -2118,6 +2150,10 @@
     "description": "Coffee estates, misty viewpoints and waterfalls in Karnataka's hills, with Tibetan monasteries on the way from Bengaluru. Stay on a plantation homestay.",
     "bestTime": "Oct – Mar",
     "pace": "Easy",
+    "cost": {
+      "min": 10000,
+      "max": 18000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/33046721/pexels-photo-33046721.png?auto=compress&cs=tinysrgb&h=1920",
@@ -2275,6 +2311,10 @@
     "description": "The Ganga aarti at Dashashwamedh, a sunrise boat past the ghats, the lanes around Kashi Vishwanath and a morning at Sarnath, where the Buddha first taught.",
     "bestTime": "Oct – Mar",
     "pace": "Moderate",
+    "cost": {
+      "min": 8000,
+      "max": 15000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/34741303/pexels-photo-34741303.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -2441,6 +2481,10 @@
     "description": "Kanchenjunga from Tiger Hill at sunrise, the toy train and tea gardens of Darjeeling, then Gangtok's MG Marg and the frozen Tsomgo Lake. Fly into Bagdogra.",
     "bestTime": "Mar – May, Oct – Dec",
     "pace": "Moderate",
+    "cost": {
+      "min": 20000,
+      "max": 32000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/103875/pexels-photo-103875.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -2703,6 +2747,10 @@
     "description": "The ruins of the Vijayanagara empire among giant boulders: Virupaksha temple, the stone chariot at Vittala, the royal enclosure, and sunrise from Matanga Hill.",
     "bestTime": "Oct – Feb",
     "pace": "Moderate",
+    "cost": {
+      "min": 8000,
+      "max": 14000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/14496564/pexels-photo-14496564.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -2876,6 +2924,10 @@
     "description": "French Quarter streets in yellow and pink, the Promenade at sunset, Auroville's golden Matrimandir and a boat to Paradise Beach. A drive down the coast from Chennai.",
     "bestTime": "Oct – Mar",
     "pace": "Easy",
+    "cost": {
+      "min": 10000,
+      "max": 18000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/37266539/pexels-photo-37266539.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -3036,6 +3088,10 @@
     "description": "The Golden Triangle: Old Delhi's lanes and Mughal tombs, the Taj Mahal at sunrise, Fatehpur Sikri, and Jaipur's Amber Fort and Hawa Mahal.",
     "bestTime": "Oct – Mar",
     "pace": "Packed",
+    "cost": {
+      "min": 18000,
+      "max": 30000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/3881104/pexels-photo-3881104.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -3319,6 +3375,10 @@
     "description": "The Golden Temple by day and lit up at night, langar for thousands, Jallianwala Bagh, the Partition Museum and the flag ceremony at the Attari–Wagah border.",
     "bestTime": "Oct – Mar",
     "pace": "Easy",
+    "cost": {
+      "min": 5000,
+      "max": 10000
+    },
     "photos": [
       {
         "url": "https://images.pexels.com/photos/5819271/pexels-photo-5819271.jpeg?auto=compress&cs=tinysrgb&h=1920",
@@ -3433,6 +3493,1090 @@
             "time": "19:30",
             "title": "Leave Amritsar",
             "category": "transport"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kashmir in 6 days",
+    "description": "A houseboat on Dal Lake and the Mughal gardens of Srinagar, the gondola up to Gulmarg's meadows, then Pahalgam's pine valleys along the Lidder river.",
+    "bestTime": "Apr – Oct",
+    "pace": "Easy",
+    "cost": {
+      "min": 25000,
+      "max": 40000
+    },
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/25786565/pexels-photo-25786565.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Amjed  wani / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/27108526/pexels-photo-27108526.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Fahad Puthawala / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/28805621/pexels-photo-28805621.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Sheikh Muzamil / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/33801567/pexels-photo-33801567.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Imad Clicks / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Srinagar, Jammu and Kashmir",
+        "name": "Srinagar",
+        "nights": 2,
+        "stay": {
+          "name": "Houseboat on Dal or Nigeen Lake",
+          "notes": "A night or two on a houseboat is the Srinagar experience. Nigeen is quieter than Dal."
+        }
+      },
+      {
+        "query": "Gulmarg, Jammu and Kashmir",
+        "name": "Gulmarg",
+        "nights": 1,
+        "stay": {
+          "name": "Stay near the Gondola base",
+          "notes": "Up early for the first cable cars, before the queues."
+        },
+        "getThere": "2 h drive from Srinagar"
+      },
+      {
+        "query": "Pahalgam, Jammu and Kashmir",
+        "name": "Pahalgam",
+        "nights": 2,
+        "stay": {
+          "name": "Stay along the Lidder river",
+          "notes": "The sound of the river all night. Most hotels are a short walk from the main market."
+        },
+        "getThere": "4 h drive back through Srinagar"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Dal Lake by shikara",
+        "summary": "Land in Srinagar and settle into a houseboat.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/12025044/pexels-photo-12025044.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Fali  Poncha / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "11:00",
+            "title": "Arrive in Srinagar",
+            "category": "transport",
+            "notes": "The airport is about 30 minutes from Dal Lake. Check the latest travel advisories before you go."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Check in to your houseboat",
+            "category": "custom",
+            "notes": "Carved cedar rooms, tea on the deck and the lake all around."
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Sunset shikara ride",
+            "category": "activity",
+            "notes": "An hour or two on Dal Lake in a painted boat, past floating gardens and lotus beds. Agree the price before you get in.",
+            "place": "Dal Lake"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Dinner: Kashmiri wazwan",
+            "category": "food",
+            "notes": "Rogan josh, yakhni and gushtaba. Ask for kahwa, the saffron green tea, after."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "The Mughal gardens",
+        "summary": "A floating market at dawn, then terraced gardens below the Zabarwan hills.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/40495948/pexels-photo-40495948.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "capturesbyhatim / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "05:30",
+            "title": "Floating vegetable market",
+            "category": "activity",
+            "notes": "Farmers trade from boats on the lake at first light. Your houseboat can arrange a shikara.",
+            "place": "Dal Lake"
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Nishat Bagh",
+            "category": "activity",
+            "notes": "Twelve terraces and fountains running down to the lake.",
+            "place": "Nishat Bagh"
+          },
+          {
+            "slot": "morning",
+            "time": "11:30",
+            "title": "Shalimar Bagh",
+            "category": "activity",
+            "notes": "Built by Jahangir for Nur Jahan, with old chinar trees.",
+            "place": "Shalimar Bagh"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:30",
+            "title": "Lunch in town",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Pari Mahal",
+            "category": "activity",
+            "notes": "A ruined garden palace high above the lake, with the best view over Srinagar.",
+            "place": "Pari Mahal"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Walk on the Boulevard",
+            "category": "activity",
+            "notes": "The road along the lake, lit up in the evening.",
+            "place": "Boulevard Road, Srinagar"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Up to Gulmarg",
+        "summary": "The gondola to the top, and meadows of flowers.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/18358505/pexels-photo-18358505.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Soubhagya Maharana / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive to Gulmarg",
+            "category": "transport",
+            "notes": "About 2 hours through Tangmarg."
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Gulmarg Gondola",
+            "category": "activity",
+            "notes": "Phase 1 goes to Kongdori; phase 2 climbs to Apharwat at about 4,000 m. Book tickets online a few days ahead.",
+            "place": "Gulmarg Gondola"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch with a view",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Walk across the meadow",
+            "category": "activity",
+            "notes": "To St Mary's Church and the old Maharaja's palace, among the flowers.",
+            "place": "St. Mary's Church, Gulmarg"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "On to Pahalgam",
+        "summary": "Saffron country and old temple ruins on the way.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/25995695/pexels-photo-25995695.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "FURQAN KHURSHID / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Drive towards Pahalgam",
+            "category": "transport",
+            "notes": "About 4 hours back through Srinagar."
+          },
+          {
+            "slot": "morning",
+            "time": "11:00",
+            "title": "Pampore saffron fields",
+            "category": "activity",
+            "notes": "India's saffron town. The fields flower in October; shops sell the year's saffron all year.",
+            "place": "Pampore"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Awantipora temple ruins",
+            "category": "activity",
+            "notes": "9th-century stone temples beside the highway.",
+            "place": "Awantipora Ruins"
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Walk along the Lidder",
+            "category": "activity",
+            "notes": "The river runs right through Pahalgam."
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "The valleys of Pahalgam",
+        "summary": "Aru, Betaab and Chandanwari.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/26752840/pexels-photo-26752840.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Iqbal farooz / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Aru Valley",
+            "category": "activity",
+            "notes": "Meadows and a small village, 12 km up the valley. Local taxi union cars are the only way up.",
+            "place": "Aru Valley"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:00",
+            "title": "Betaab Valley",
+            "category": "activity",
+            "notes": "Green meadows by the river, named after the 1983 film shot here.",
+            "place": "Betaab Valley"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lunch",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Chandanwari",
+            "category": "activity",
+            "notes": "Where the Amarnath Yatra path starts. In early summer there's still snow by the stream.",
+            "place": "Chandanwari"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Back to Srinagar and home",
+        "summary": "Down the valley to the airport.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/24513297/pexels-photo-24513297.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Imad Clicks / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Drive to Srinagar airport",
+            "category": "transport",
+            "notes": "About 3 hours. Leave extra time for the airport's security checks."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Spiti Valley in 8 days",
+    "description": "A loop through the high desert: up the Sutlej through Kinnaur to Chitkul, Nako and Tabo, the monasteries and villages around Kaza, Chandratal lake, then over to Manali.",
+    "bestTime": "Jun – Sep",
+    "pace": "Moderate",
+    "cost": {
+      "min": 30000,
+      "max": 45000
+    },
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/38140330/pexels-photo-38140330.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Animesh Paul / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/38168221/pexels-photo-38168221.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Animesh Paul / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/14574640/pexels-photo-14574640.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Dr.Ramsinh Jadav / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/37995943/pexels-photo-37995943.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "ASIF MANIYAR / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Shimla, Himachal Pradesh",
+        "name": "Shimla",
+        "nights": 1,
+        "stay": {
+          "name": "Stay near the Mall Road",
+          "notes": "Cars can't go on the Mall, so pick a place you can reach with luggage."
+        }
+      },
+      {
+        "query": "Sangla, Himachal Pradesh",
+        "name": "Sangla",
+        "nights": 1,
+        "stay": {
+          "name": "Guesthouse in Sangla",
+          "notes": "In the Baspa valley, among apple orchards."
+        },
+        "getThere": "8 h drive up the Sutlej"
+      },
+      {
+        "query": "Nako, Himachal Pradesh",
+        "name": "Nako",
+        "nights": 1,
+        "stay": {
+          "name": "Homestay in Nako village",
+          "notes": "A small stone village at 3,600 m around a lake. Simple and warm."
+        },
+        "getThere": "6 h drive via Chitkul and Kalpa"
+      },
+      {
+        "query": "Kaza, Himachal Pradesh",
+        "name": "Kaza",
+        "nights": 2,
+        "stay": {
+          "name": "Stay in Kaza town",
+          "notes": "Spiti's main town, at 3,800 m. Pick a place with heating and hot water."
+        },
+        "getThere": "5 h drive via Tabo and Dhankar"
+      },
+      {
+        "query": "Chandratal Lake, Himachal Pradesh",
+        "name": "Chandratal",
+        "nights": 1,
+        "stay": {
+          "name": "Camp near Chandratal",
+          "notes": "The camps are a short drive from the lake (no stays beside it). Very cold at night, even in August."
+        },
+        "getThere": "4 h drive over Kunzum Pass"
+      },
+      {
+        "query": "Manali, Himachal Pradesh",
+        "name": "Manali",
+        "nights": 1,
+        "stay": {
+          "name": "Stay in Old Manali",
+          "notes": "Cafés, apple orchards and a hot shower after Spiti."
+        },
+        "getThere": "6 h drive via Batal and the Atal Tunnel"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Up to Shimla",
+        "summary": "From the plains to the old summer capital.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/1123069/pexels-photo-1123069.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Digital Buggu / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Arrive in Chandigarh, drive to Shimla",
+            "category": "transport",
+            "notes": "About 3.5 hours. Hire a car and driver for the whole loop: the roads ahead need someone who knows them."
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "The Ridge and Mall Road",
+            "category": "activity",
+            "notes": "Christ Church and the open Ridge, with views over the hills.",
+            "place": "The Ridge, Shimla"
+          },
+          {
+            "slot": "evening",
+            "time": "19:30",
+            "title": "Dinner on the Mall",
+            "category": "food"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Into Kinnaur",
+        "summary": "Through Narkanda and along the Sutlej to the Baspa valley.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/33688098/pexels-photo-33688098.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Sharmishtha Negi / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:00",
+            "title": "Drive to Sangla",
+            "category": "transport",
+            "notes": "About 8 hours, with the road getting wilder after Rampur. Foreign nationals need an Inner Line Permit for the stretch ahead: get it in Shimla or Reckong Peo."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch at Rampur",
+            "category": "food"
+          },
+          {
+            "slot": "evening",
+            "time": "17:30",
+            "title": "Walk through Sangla",
+            "category": "activity",
+            "notes": "Wooden houses, apple orchards and the Baspa river.",
+            "place": "Sangla"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Chitkul, then Nako",
+        "summary": "India's last village on this road, then up into the high desert.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/27970262/pexels-photo-27970262.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Sumit Mondal / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:30",
+            "title": "Chitkul",
+            "category": "activity",
+            "notes": "The last village before the Tibet border, 25 km up the valley. Breakfast at India's 'last dhaba'.",
+            "place": "Chitkul"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Drive to Nako via Kalpa",
+            "category": "transport",
+            "notes": "A long day: about 6 hours, past the Kinner Kailash range at Kalpa."
+          },
+          {
+            "slot": "evening",
+            "time": "17:00",
+            "title": "Nako lake and monastery",
+            "category": "activity",
+            "notes": "A small lake and an 11th-century monastery inside the village.",
+            "place": "Nako Lake"
+          }
+        ]
+      },
+      {
+        "stop": 3,
+        "title": "Tabo and Dhankar",
+        "summary": "A thousand-year-old monastery, and one on a cliff.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/29232390/pexels-photo-29232390.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Roman Saienko / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive into Spiti",
+            "category": "transport"
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Tabo Monastery",
+            "category": "activity",
+            "notes": "Founded in 996, with murals still bright inside mud-walled halls.",
+            "place": "Tabo Monastery"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch at Tabo",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Dhankar Monastery",
+            "category": "activity",
+            "notes": "Perched on a crumbling cliff over the meeting of the Spiti and Pin rivers.",
+            "place": "Dhankar Monastery"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Arrive in Kaza",
+            "category": "transport",
+            "notes": "Take it easy tonight: Kaza is at 3,800 m. Drink plenty of water."
+          }
+        ]
+      },
+      {
+        "stop": 3,
+        "title": "Villages around Kaza",
+        "summary": "Key Monastery, the highest villages, and the highest post office.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/34765189/pexels-photo-34765189.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Pixel9inja . / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Key Monastery",
+            "category": "activity",
+            "notes": "Spiti's famous hilltop monastery. Join the monks for butter tea.",
+            "place": "Key Monastery"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Kibber and Chicham Bridge",
+            "category": "activity",
+            "notes": "A high village, then Asia's highest suspension bridge over a deep gorge.",
+            "place": "Chicham Bridge"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch in Kaza",
+            "category": "food",
+            "notes": "Try thukpa or tsampa."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "Langza, Hikkim and Komic",
+            "category": "activity",
+            "notes": "A giant Buddha over Langza (fossils in the hills), a postcard from the world's highest post office at Hikkim, and Komic, one of the highest villages you can drive to.",
+            "place": "Hikkim Post Office"
+          }
+        ]
+      },
+      {
+        "stop": 4,
+        "title": "Over Kunzum Pass to Chandratal",
+        "summary": "The moon lake at 4,300 m.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/39797089/pexels-photo-39797089.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Vikas Sagar 🇮🇳 / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive over Kunzum Pass",
+            "category": "transport",
+            "notes": "About 4 hours on rough road, crossing the pass at 4,550 m. The road is open about June to October."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch at the camp",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Walk to Chandratal",
+            "category": "activity",
+            "notes": "A short walk to the crescent lake. Its colour changes with the light; stay for the evening.",
+            "place": "Chandratal Lake"
+          },
+          {
+            "slot": "evening",
+            "time": "20:00",
+            "title": "Stars",
+            "category": "activity",
+            "notes": "No lights for miles: one of the clearest night skies you'll see."
+          }
+        ]
+      },
+      {
+        "stop": 5,
+        "title": "Down to Manali",
+        "summary": "Batal, the Atal Tunnel and green valleys again.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/27531833/pexels-photo-27531833.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Vijay Kothare / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive to Manali",
+            "category": "transport",
+            "notes": "About 6 hours. The road to Batal is the roughest of the trip; then the Atal Tunnel takes you under the Rohtang."
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "Lunch at Sissu or in Manali",
+            "category": "food"
+          },
+          {
+            "slot": "evening",
+            "time": "18:00",
+            "title": "Old Manali",
+            "category": "activity",
+            "notes": "Cafés and a walk by the river to unwind.",
+            "place": "Old Manali"
+          }
+        ]
+      },
+      {
+        "stop": 5,
+        "title": "Hadimba and home",
+        "summary": "A temple in the cedars, then on your way.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/32464426/pexels-photo-32464426.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "RAHUL KUJUR / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "09:00",
+            "title": "Hadimba Temple",
+            "category": "activity",
+            "notes": "A wooden temple in a deodar forest.",
+            "place": "Hadimba Temple"
+          },
+          {
+            "slot": "morning",
+            "time": "11:30",
+            "title": "Leave Manali",
+            "category": "transport",
+            "notes": "Fly from Bhuntar (about 1.5 hours away) or take an overnight Volvo bus to Delhi or Chandigarh."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Valley of Flowers in 6 days",
+    "description": "Trek into a Himalayan valley carpeted with flowers in the monsoon, climb to Hemkund Sahib's glacial lake, then Badrinath temple and Mana village on the way back.",
+    "bestTime": "Jul – Sep",
+    "pace": "Moderate",
+    "cost": {
+      "min": 15000,
+      "max": 25000
+    },
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/32108612/pexels-photo-32108612.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Ex Route Adventures / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/36781507/pexels-photo-36781507.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Vijay Richhiya / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/33475228/pexels-photo-33475228.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Noor din / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/32108616/pexels-photo-32108616.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Ex Route Adventures / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Joshimath, Uttarakhand",
+        "name": "Joshimath",
+        "nights": 1,
+        "stay": {
+          "name": "Stay in Joshimath or Govindghat",
+          "notes": "The last towns before the trek. Govindghat is closer; Joshimath has more choice."
+        }
+      },
+      {
+        "query": "Ghangaria, Uttarakhand",
+        "name": "Ghangaria",
+        "nights": 3,
+        "stay": {
+          "name": "Guesthouse in Ghangaria",
+          "notes": "The base village for the valley and Hemkund. Simple rooms; book ahead for July and August."
+        },
+        "getThere": "Short drive to Pulna, then a 10 km trek"
+      },
+      {
+        "query": "Badrinath, Uttarakhand",
+        "name": "Badrinath",
+        "nights": 1,
+        "stay": {
+          "name": "Stay near Badrinath temple",
+          "notes": "Close enough to walk to the temple at dawn."
+        },
+        "getThere": "Trek down, then a 1 h drive"
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Up the Alaknanda",
+        "summary": "A long drive from Rishikesh into the mountains.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/5643832/pexels-photo-5643832.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Samkit Mehta / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "06:00",
+            "title": "Drive from Rishikesh to Joshimath",
+            "category": "transport",
+            "notes": "About 9 to 10 hours, past Devprayag where the Ganga begins. Monsoon roads can close for landslides: keep a spare day in your plans."
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Lunch at Rudraprayag",
+            "category": "food"
+          },
+          {
+            "slot": "evening",
+            "time": "19:00",
+            "title": "Early dinner, early night",
+            "category": "food",
+            "notes": "Tomorrow is the trek."
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Trek to Ghangaria",
+        "summary": "Along the Lakshman Ganga to the base village.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/14114690/pexels-photo-14114690.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Tanmoy Pal / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "06:30",
+            "title": "Drive to Pulna",
+            "category": "transport",
+            "notes": "Past Govindghat to the road head."
+          },
+          {
+            "slot": "morning",
+            "time": "07:30",
+            "title": "Trek to Ghangaria",
+            "category": "activity",
+            "notes": "About 10 km uphill, 5 to 7 hours. Ponies and porters are available. Carry a rain jacket.",
+            "place": "Ghangaria"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "Rest in Ghangaria",
+            "category": "custom"
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "The Valley of Flowers",
+        "summary": "Hundreds of kinds of wildflowers under snowy peaks.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/33618368/pexels-photo-33618368.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Ovais Ibn farooq / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "07:00",
+            "title": "Into the valley",
+            "category": "activity",
+            "notes": "Get your permit at the forest check post (it opens at 7 am). The meadows begin about 4 km in; walk as far as you like, but be out by 5 pm. No overnight stays inside.",
+            "place": "Valley of Flowers National Park"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Packed lunch by the stream",
+            "category": "food",
+            "notes": "Carry it from Ghangaria: there's no food inside."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:00",
+            "title": "Walk back to Ghangaria",
+            "category": "activity",
+            "notes": "Peak bloom is mid-July to mid-August."
+          }
+        ]
+      },
+      {
+        "stop": 1,
+        "title": "Hemkund Sahib",
+        "summary": "A steep climb to a sacred lake at 4,300 m.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/38972645/pexels-photo-38972645.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "zurv / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "05:30",
+            "title": "Climb to Hemkund Sahib",
+            "category": "activity",
+            "notes": "6 km and over 1,000 m up, 4 to 5 hours. The gurdwara sits beside a glacial lake; there's langar and hot tea at the top.",
+            "place": "Hemkund Sahib"
+          },
+          {
+            "slot": "afternoon",
+            "time": "13:00",
+            "title": "Walk back down to Ghangaria",
+            "category": "activity",
+            "notes": "Go slow on the steps down: they're slippery in the rain."
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Down to Badrinath",
+        "summary": "Back to the road, then the temple at the end of it.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/15017640/pexels-photo-15017640.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Rajesh S  Balouria / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "06:30",
+            "title": "Trek down to Pulna",
+            "category": "activity",
+            "notes": "About 4 hours downhill."
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Drive to Badrinath",
+            "category": "transport",
+            "notes": "About an hour from Govindghat."
+          },
+          {
+            "slot": "afternoon",
+            "time": "15:30",
+            "title": "Mana village",
+            "category": "activity",
+            "notes": "The last village before Tibet, 3 km on, with Vyas Gufa and the Saraswati river.",
+            "place": "Mana Village"
+          },
+          {
+            "slot": "evening",
+            "time": "18:30",
+            "title": "Evening aarti at Badrinath",
+            "category": "activity",
+            "notes": "The bright temple of Vishnu, with hot springs (Tapt Kund) below it.",
+            "place": "Badrinath Temple"
+          }
+        ]
+      },
+      {
+        "stop": 2,
+        "title": "Back to Rishikesh",
+        "summary": "The long road down.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/31455297/pexels-photo-31455297.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Rohan kumar sah / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "05:00",
+            "title": "Drive to Rishikesh",
+            "category": "transport",
+            "notes": "About 10 to 11 hours. The nearest airport is Jolly Grant at Dehradun, 20 km past Rishikesh."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lonavala and Khandala in 3 days",
+    "description": "The Sahyadri hills at their greenest: waterfalls everywhere, valley viewpoints in the clouds, Buddhist caves and a fort walk, a short drive from Mumbai and Pune.",
+    "bestTime": "Jun – Sep",
+    "pace": "Easy",
+    "cost": {
+      "min": 8000,
+      "max": 15000
+    },
+    "photos": [
+      {
+        "url": "https://images.pexels.com/photos/41414378/pexels-photo-41414378.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Saurabh Thorat / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/33836271/pexels-photo-33836271.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Sayan Samanta / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/37839379/pexels-photo-37839379.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Krupal Soni / Pexels"
+      },
+      {
+        "url": "https://images.pexels.com/photos/39741454/pexels-photo-39741454.jpeg?auto=compress&cs=tinysrgb&h=1920",
+        "credit": "Ankittt Bhattacharjee / Pexels"
+      }
+    ],
+    "stops": [
+      {
+        "query": "Lonavala, Maharashtra",
+        "name": "Lonavala",
+        "nights": 2,
+        "stay": {
+          "name": "Stay in Lonavala or Khandala",
+          "notes": "A place with a valley view is worth it in the monsoon. Book early for weekends."
+        }
+      }
+    ],
+    "days": [
+      {
+        "stop": 0,
+        "title": "Into the clouds",
+        "summary": "Valley viewpoints and a waterfall.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/38856803/pexels-photo-38856803.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Shubham Baid / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:00",
+            "title": "Drive to Lonavala",
+            "category": "transport",
+            "notes": "About 2 hours from Mumbai or 1.5 hours from Pune on the Expressway. Trains stop at Lonavala too."
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Lunch: vada pav and bhajiya",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:30",
+            "title": "Tiger's Leap and Lion's Point",
+            "category": "activity",
+            "notes": "Cliffs over the valley, often in cloud, with waterfalls pouring off them in the rains.",
+            "place": "Tiger's Leap, Lonavala"
+          },
+          {
+            "slot": "evening",
+            "time": "17:30",
+            "title": "Bhushi Dam",
+            "category": "activity",
+            "notes": "Water spills over the steps in the monsoon. Stay on the edge: the flow can rise fast after heavy rain. Very crowded on weekends.",
+            "place": "Bhushi Dam"
+          },
+          {
+            "slot": "evening",
+            "time": "19:30",
+            "title": "Chikki shopping",
+            "category": "activity",
+            "notes": "Lonavala's peanut and jaggery sweet. Maganlal's is the famous name."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Caves and a fort",
+        "summary": "2,000-year-old Buddhist caves and Lohagad.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/39291157/pexels-photo-39291157.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Ankittt Bhattacharjee / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Karla Caves",
+            "category": "activity",
+            "notes": "A great carved prayer hall from about the 2nd century BCE. Some steps up.",
+            "place": "Karla Caves"
+          },
+          {
+            "slot": "morning",
+            "time": "10:30",
+            "title": "Bhaja Caves",
+            "category": "activity",
+            "notes": "Older rock-cut caves on the other side of the valley, with a waterfall nearby in the rains.",
+            "place": "Bhaja Caves"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Lunch",
+            "category": "food"
+          },
+          {
+            "slot": "afternoon",
+            "time": "14:00",
+            "title": "Lohagad Fort",
+            "category": "activity",
+            "notes": "An easy climb up stone steps to a Maratha fort, with the long Vinchu Kata ridge. Slippery in the rain: wear good shoes.",
+            "place": "Lohagad Fort"
+          },
+          {
+            "slot": "evening",
+            "time": "18:30",
+            "title": "Roasted corn and chai",
+            "category": "food",
+            "notes": "From the stalls along the road, in the rain."
+          }
+        ]
+      },
+      {
+        "stop": 0,
+        "title": "Khandala and home",
+        "summary": "One more view, one more waterfall.",
+        "photo": {
+          "url": "https://images.pexels.com/photos/18827152/pexels-photo-18827152.jpeg?auto=compress&cs=tinysrgb&w=1260",
+          "credit": "Go Green Kerala Holidays / Pexels"
+        },
+        "items": [
+          {
+            "slot": "morning",
+            "time": "08:30",
+            "title": "Rajmachi Point",
+            "category": "activity",
+            "notes": "A view across the valley to Rajmachi fort and the old Bor Ghat.",
+            "place": "Rajmachi Point, Khandala"
+          },
+          {
+            "slot": "morning",
+            "time": "10:00",
+            "title": "Kune Falls",
+            "category": "activity",
+            "notes": "A tall waterfall in three steps, best seen in July and August.",
+            "place": "Kune Falls"
+          },
+          {
+            "slot": "afternoon",
+            "time": "12:30",
+            "title": "Drive home",
+            "category": "transport",
+            "notes": "Leave before the evening traffic on the Expressway."
           }
         ]
       }

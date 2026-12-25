@@ -305,6 +305,7 @@ namespace TheWanderLustWebAPI.Services
         {
             BestTime = plan.BestTime,
             Pace = plan.Pace,
+            Cost = plan.Cost is { Min: > 0 } c ? c : null,
             Photos = plan.Photos.Where(p => !string.IsNullOrWhiteSpace(p.Url)).ToList(),
             Legs = plan.Stops.Select(s => s.GetThere).ToList(),
             Days = plan.Days.Select(d => new TripIdeaDay
@@ -321,6 +322,7 @@ namespace TheWanderLustWebAPI.Services
             public string? Description { get; set; }
             public string? BestTime { get; set; }
             public string? Pace { get; set; }
+            public TripIdeaCost? Cost { get; set; }
             public List<TripIdeaPhoto> Photos { get; set; } = new();
             public List<StopDto> Stops { get; set; } = new();
             public List<DayDto> Days { get; set; } = new();
